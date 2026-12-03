@@ -1,0 +1,76 @@
+/* Telisik AI v1.0 — arsip & riwayat, pengaturan */
+(function () {
+  const { E, btn, badge, badgeRek, badgeStatus, card, field, input, area, select, table, alert, bar, pct, ukuran, tgl, MUTED, OK, WARN, NETRAL } = U;
+
+  const barDrive = j => j.drive ? bar('Pemakaian Drive akun pemilik', j.drive.terpakai / j.drive.batas, ukuran(j.drive.terpakai) + ' dari ' + ukuran(j.drive.batas), j.drive.terpakai / j.drive.batas > .85 ? 'bg-tangerine-accent' : 'bg-forest-green') + (j.drive.terpakai / j.drive.batas > .85 ? alert('Ruang Drive hampir penuh.') : '') : '';
+
+  Halaman.arsip = async k => {
+    const [dash, jt, log] = await Promise.all([api('dashboard.ringkasan'), api('berkas.jatuhTempo'), api('riwayat.daftar')]);
+    if (!k.hidup()) return;
+    const admin = Aplikasi.awal.user.role === 'Admin';
+    k.kepala('Arsip & Riwayat', 'Hasil, berkas, dan catatan aktivitas.', btn('Ekspor Excel', { ic: 'download', act: 'excel' }));
+    const hasil = card(field('Cari nomor kandidat', input('cari', '', 'search', 'id="cariArsip"')) + '<div id="tabelArsip"></div>', 'Arsip Hasil Kandidat');
+    const berkas = card((jt.daftar.length ? alert(jt.daftar.length + ' kandidat memiliki berkas yang melewati masa simpan. Tinjau, lalu Admin menghapus dengan konfirmasi. Tidak ada penghapusan otomatis.') : alert('Tidak ada berkas yang jatuh tempo.', OK, 'check_circle')) +
+      table(['Nomor', 'Jenis', 'Jumlah', 'Ukuran', 'Jatuh tempo'], jt.daftar.map(x => [E(x.noKandidat), E(x.jenis.join(', ')), x.jumlah, ukuran(x.ukuran), tgl(x.hapusSetelah)]), 'Daftar kosong.') +
+      '<p class="font-body text-body-md ' + MUTED + '">Berkas aplikasi: ' + ukuran(jt.ukuranAplikasi) + '</p>' + barDrive(jt) +
+      (admin ? '<div class="flex justify-end">' + btn('Tinjau &amp; Hapus Berkas Jatuh Tempo', { ic: 'delete', act: 'hapus', mati: !jt.daftar.length }) + '</div>' : ''), 'Berkas & Retensi');
+    const riwayat = card('<div id="saringLog" class="grid grid-cols-1 sm:grid-cols-3 gap-3">' + field('Pengguna', select('pengguna', [['', 'Semua']].concat(Array.from(new Set(log.map(x => x.pengguna))).map(x => [x, x])))) + field('Dari', input('dari', '', 'date')) + field('Sampai', input('sampai', '', 'date')) + '</div><div id="tabelLog"></div>', 'Riwayat Aktivitas (300 terakhir)');
+    k.tampil(U.tabs('ar', [['hasil', 'Arsip Hasil', hasil], ['berkas', 'Berkas & Retensi', berkas], ['log', 'Riwayat', riwayat]]));
+    const gambarArsip = () => {
+      const q = document.getElementById('cariArsip').value.toLowerCase();
+      const rows = dash.baris.filter(r => (r.total !== null || r.gugur) && r.no.toLowerCase().includes(q)).reverse().slice(0, 100);
+      document.getElementById('tabelArsip').innerHTML = table(['Nomor', 'Bidang', 'Total', 'Rekomendasi', 'Keputusan', 'Aksi'], rows.map(r => [E(r.no), E(Aplikasi.pendek(r.idBidang)), pct(r.total), badgeRek(r.rekomendasi), badgeStatus(r.statusKeputusan), btn('Laporan', { ic: 'description', href: '#/dokumen/' + r.no })]), 'Belum ada hasil.');
+    };
+    const gambarLog = () => {
+      const f = U.form(document.getElementById('saringLog'));
+      const rows = log.filter(x => (!f.pengguna || x.pengguna === f.pengguna) && (!f.dari || U.keTanggalInput(x.waktu).slice(0, 10) >= f.dari) && (!f.sampai || U.keTanggalInput(x.waktu).slice(0, 10) <= f.sampai)).slice(0, 150);
+      document.getElementById('tabelLog').innerHTML = table(['Waktu', 'Pengguna', 'Tindakan', 'Kandidat', 'Hasil'], rows.map(x => [tgl(x.waktu), '<span class="break-all">' + E(x.pengguna) + '</span>', E(x.aksi), E(x.noKandidat || '–'), badge(x.hasil, x.hasil === 'OK' ? OK : WARN)]), 'Tidak ada catatan.');
+    };
+    document.getElementById('cariArsip').addEventListener('input', gambarArsip);
+    document.getElementById('saringLog').addEventListener('change', gambarLog);
+    gambarArsip(); gambarLog();
+    k.aksi.excel = () => eksporExcel(dash.baris);
+    k.aksi.hapus = async t => {
+      if (!await U.dialog('Hapus berkas ' + jt.daftar.length + ' kandidat?', '<p class="font-body text-body-md">' + jt.daftar.map(x => E(x.noKandidat) + ': ' + E(x.jenis.join(', '))).join('<br>') + '</p><p class="font-body text-body-md">Berkas dipindah ke Sampah Drive dan dicatat di riwayat. Nilai dan data kandidat tetap ada.</p>', 'Ya, Hapus')) return;
+      await U.jalan(t, async () => { const r = await api('berkas.hapusJatuhTempo', { daftar: jt.daftar.map(x => x.noKandidat) }); U.toast(r.dihapus + ' berkas dihapus.'); Aplikasi.muatUlang(); });
+    };
+  };
+
+  Halaman.pengaturan = async (k, tabAwal) => {
+    let [p, akun, jt] = await Promise.all([api('pengaturan.ambil'), api('user.daftar'), api('berkas.jatuhTempo')]);
+    if (!k.hidup()) return;
+    k.kepala('Pengaturan Sistem', 'Hanya Admin. Setiap perubahan dicatat.');
+    let logo = p.set.kop.logo || '', tabAktif = tabAwal || 'akun';
+    const simpanBtn = a => '<div class="flex justify-end">' + btn('Simpan Pengaturan', { jenis: 'primary', ic: 'save', act: a }) + '</div>';
+    function gambar() {
+      const s = p.set;
+      const paneAkun = card(table(['Email Google', 'Nama', 'Peran', 'Status', 'Terakhir masuk', 'Aksi'], akun.map(u => ['<span class="break-all">' + E(u.email) + '</span>', E(u.nama), E(u.role), badge(u.aktif ? 'Aktif' : 'Nonaktif', u.aktif ? OK : NETRAL), tgl(u.terakhirMasuk), btn('Ubah', { ic: 'edit', act: 'akun', arg: u.email })])) + '<div class="flex justify-end">' + btn('Tambah Akun', { jenis: 'accent', ic: 'person_add', act: 'akun', arg: '' }) + '</div>', 'Akun Staf');
+      const n = (name, v) => input(name, String(v), 'number');
+      const paneNilai = card('<div id="fNilai" class="flex flex-col gap-3"><div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' + field('Bobot K3 (%)', n('k3', s.bobot.k3)) + field('Bobot Teknis (%)', n('teknis', s.bobot.teknis)) + field('Bobot Sikap (%)', n('sikap', s.bobot.sikap)) + '</div><p id="jumlah" class="font-label text-label-lg" aria-live="polite"></p><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + field('Sangat Direkomendasikan, mulai (%)', n('sangat', s.batas.sangat)) + field('Direkomendasikan, mulai (%)', n('rekom', s.batas.rekom)) + field('Dipertimbangkan, mulai (%)', n('timbang', s.batas.timbang)) + field('Batas minimum aspek K3 (%), paling rendah 60', n('batasK3', s.batas.k3)) + field('Soal no. 1 menggugurkan bila nilai paling tinggi', select('q1', [[2, '2'], [3, '3'], [4, '4']], s.batas.q1)) + '</div></div>' + alert('Standar K3 tidak bisa diperlonggar. Perubahan tidak mengubah kandidat yang sudah diputuskan; kandidat lain dihitung ulang.', NETRAL, 'info') + simpanBtn('simpanNilai'), 'Bobot & Batas');
+      const paneTes = card('<div id="fTes" class="flex flex-col gap-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + field('Interval snapshot (detik)', n('snapshotDetik', s.tes.snapshotDetik)) + field('Maks rekaman per soal (menit)', n('rekamMenit', s.tes.rekamMenit)) + field('Transkripsi suara oleh AI', select('transkripsiAI', [['ya', 'Aktif'], ['tidak', 'Mati (HRD mendengar dan mengetik)']], s.tes.transkripsiAI ? 'ya' : 'tidak')) + field('Masa simpan berkas (tahun)', n('retensiTahun', s.tes.retensiTahun)) + '</div>' + field('Tata tertib (versi ' + s.tataTertib.versi + '), satu butir per baris', area('tataTertib', s.tataTertib.butir.join('\n'), 10), 'Menyimpan perubahan membuat versi baru.') + '</div>' + simpanBtn('simpanTes'), 'Tes & Tata Tertib');
+      const paneKop = card('<div id="fKop" class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + field('Nama perusahaan', input('nama', s.kop.nama)) + field('Telepon', input('telepon', s.kop.telepon, 'tel')) + field('Alamat', input('alamat', s.kop.alamat)) + field('Logo kop (opsional, diperkecil otomatis)', input('logo', '', 'file', 'accept="image/png,image/jpeg" id="fLogo"')) + '</div><img id="pratinjauLogo" src="' + E(logo || 'assets/logo.png') + '" alt="Logo kop" class="h-16 w-auto self-start bg-white p-1 rounded">' + (logo ? '<div>' + btn('Pakai Logo Bawaan', { ic: 'restart_alt', act: 'logoBawaan' }) + '</div>' : '') + simpanBtn('simpanKop'), 'Kop Surat');
+      const st = p.status;
+      const paneSys = card(table(['Komponen', 'Status'], [['Kunci Gemini (Script Properties)', badge(st.gemini ? 'Tersimpan' : 'Belum diisi', st.gemini ? OK : WARN)], ['Google Client ID (Script Properties)', badge(st.clientId ? 'Tersimpan' : 'Belum diisi', st.clientId ? OK : WARN)], ['Alamat frontend (FRONTEND_URL)', '<span class="break-all">' + E(st.frontendUrl || 'Belum diisi') + '</span>'], ['Model AI (GEMINI_MODEL)', '<span class="break-all">' + E(st.model) + '</span>']]) + alert('Data kandidat asli hanya boleh diproses dengan Gemini berbayar (penagihan aktif).', WARN) + barDrive(jt) + '<p class="font-body text-body-md ' + MUTED + '">Kunci rahasia tidak diisi dan tidak ditampilkan di aplikasi ini.</p>', 'Status Sistem & Penyimpanan');
+      k.tampil(U.tabs('set', [['akun', 'Akun', paneAkun], ['nilai', 'Bobot & Batas', paneNilai], ['tes', 'Tes & Tata Tertib', paneTes], ['kop', 'Kop Surat', paneKop], ['sys', 'Sistem', paneSys]], tabAktif));
+      const jumlah = () => { const f = U.form(document.getElementById('fNilai')), t = Number(f.k3) + Number(f.teknis) + Number(f.sikap); document.getElementById('jumlah').textContent = 'Total bobot: ' + t + '%' + (t === 100 ? '' : ' — harus tepat 100% sebelum disimpan'); };
+      document.getElementById('fNilai').addEventListener('input', jumlah); jumlah();
+      document.getElementById('fLogo').addEventListener('change', async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try { logo = await U.kompres(f, 360, 30000, 'image/png'); if (logo.length >= 45000) logo = await U.kompres(f, 240, 30000, 'image/jpeg'); document.getElementById('pratinjauLogo').src = logo; } catch (x) { U.toast(x.message, true); }
+      });
+    }
+    const simpan = (t, tabNama, data) => U.jalan(t, async () => { const r = await api('pengaturan.simpan', data); p.set = r.set; await Aplikasi.segarkanAwal(); tabAktif = tabNama; gambar(); }, 'Pengaturan disimpan.');
+    Object.assign(k.aksi, {
+      akun: async (t, email) => {
+        const u = akun.find(x => x.email === email) || { email: '', nama: '', role: 'HRD', aktif: true };
+        const r = await U.dialog(email ? 'Ubah Akun' : 'Tambah Akun', field('Email Google', input('email', u.email, 'email', email ? 'readonly' : '')) + field('Nama', input('nama', u.nama)) + field('Peran', select('role', ['Admin', 'HRD', 'Manajemen'], u.role)) + field('Status', select('aktif', [['ya', 'Aktif'], ['tidak', 'Nonaktif']], u.aktif ? 'ya' : 'tidak')), 'Simpan');
+        if (r) await U.jalan(t, async () => { await api('user.simpan', { email: r.email, nama: r.nama, role: r.role, aktif: r.aktif === 'ya' }); akun = await api('user.daftar'); tabAktif = 'akun'; gambar(); }, 'Akun disimpan.');
+      },
+      simpanNilai: t => { const f = U.form(document.getElementById('fNilai')); simpan(t, 'nilai', { bobot: { k3: Number(f.k3), teknis: Number(f.teknis), sikap: Number(f.sikap) }, batas: { sangat: Number(f.sangat), rekom: Number(f.rekom), timbang: Number(f.timbang), k3: Number(f.batasK3), q1: Number(f.q1) } }); },
+      simpanTes: t => { const f = U.form(document.getElementById('fTes')); simpan(t, 'tes', { tes: { snapshotDetik: Number(f.snapshotDetik), rekamMenit: Number(f.rekamMenit), transkripsiAI: f.transkripsiAI === 'ya', retensiTahun: Number(f.retensiTahun) }, tataTertib: f.tataTertib.split('\n').map(x => x.trim()).filter(Boolean) }); },
+      simpanKop: t => { const f = U.form(document.getElementById('fKop')); simpan(t, 'kop', { kop: { nama: f.nama, telepon: f.telepon, alamat: f.alamat, logo } }); },
+      logoBawaan: () => { logo = ''; document.getElementById('pratinjauLogo').src = 'assets/logo.png'; U.toast('Tekan Simpan untuk menerapkan.'); }
+    });
+    gambar();
+  };
+})();

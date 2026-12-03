@@ -1,0 +1,18 @@
+/* Telisik AI v1.0 — cetak A4 */
+@media screen and (max-width:639px){
+  .kertas table.cetak{font-size:11px}.kertas table.cetak td,.kertas table.cetak th{padding:3px;font-size:11px;line-height:15px;overflow-wrap:anywhere}
+}
+@media print{
+  @page{size:A4;margin:14mm 14mm 16mm;@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font:9px sans-serif;color:#475569}}
+  .no-print,.toast,dialog,aside{display:none!important}
+  html.dark body,body,html.dark{background:#fff!important;color:#000!important}
+  main{padding:0!important;display:block!important}
+  #isi,#dokumen{display:block!important}
+  .kertas{box-shadow:none!important;border:0!important;padding:0!important;max-width:none!important;break-after:page}
+  .kertas:last-child{break-after:auto}
+  .kertas{gap:12px!important}
+  .hindari-pecah,tr{break-inside:avoid}
+  thead{display:table-header-group}
+  table.cetak td,table.cetak th{font-size:10.5px;line-height:14px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

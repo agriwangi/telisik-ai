@@ -1,0 +1,6 @@
+# jangan pernah memasukkan berkas backend atau rahasia
+*.gs
+appsscript.json
+.env
+*.key
+uji_beban_token.json
