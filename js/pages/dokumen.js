@@ -1,13 +1,22 @@
-/* Telisik AI v1.0 — enam dokumen A4 (cetak / simpan sebagai PDF lewat dialog cetak peramban) */
+/* Telisik AI v1.1 — enam dokumen A4 (cetak / simpan sebagai PDF lewat dialog cetak peramban) */
 (function () {
   const { E, btn, field, select, alert, pct, CARD, NETRAL } = U;
   const ket = v => v === null ? '–' : v >= .8 ? 'Kuat' : v >= .6 ? 'Cukup' : 'Perlu pembinaan';
 
-  const kop = (judul, kode) => { const s = Aplikasi.awal.set.kop; return '<header class="kop border-b-2 border-earth-brown pb-3 flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-3"><img src="' + E(s.logo || 'assets/logo.png') + '" alt="Logo" class="h-12 w-auto"><div><h2 class="font-headline text-title-lg text-earth-brown-deep">' + E((s.nama || '').toUpperCase()) + '</h2><p class="font-body text-body-md text-light-on-surface-variant">' + E([s.alamat, s.telepon].filter(Boolean).join(' · ')) + '</p></div></div><span class="font-mono text-mono-sm text-light-on-surface-variant">' + kode + '</span></header><h3 class="font-headline text-title-lg text-earth-brown text-center">' + judul + '</h3>'; };
-  const kertas = isi => '<article class="kertas max-w-3xl w-full mx-auto bg-white text-light-on-surface border border-light-outline-variant rounded-sm p-4 sm:p-10 shadow-md flex flex-col gap-5 min-w-0">' + isi + '</article>';
+  const kop = (judul, kode) => { const s = Aplikasi.awal.set.kop; return '<header class="kop kop-simetris border-b-2 border-earth-brown pb-3"><img src="' + E(s.logo || 'assets/logo.png') + '" alt="Logo" class="kop-logo"><div class="kop-teks"><h2 class="font-headline text-title-lg text-earth-brown-deep">' + E((s.nama || '').toUpperCase()) + '</h2><p class="font-body text-body-md text-light-on-surface-variant">' + E([s.alamat, s.telepon].filter(Boolean).join(' · ')) + '</p></div><span class="kop-kode font-mono text-mono-sm text-light-on-surface-variant">' + kode + '</span></header><h3 class="font-headline text-title-lg text-earth-brown text-center">' + judul + '</h3>'; };
+  const kertas = (isi, kelas) => '<article class="kertas ' + (kelas || '') + ' max-w-3xl w-full mx-auto bg-white text-light-on-surface border border-light-outline-variant rounded-sm p-4 sm:p-10 shadow-md flex flex-col gap-5 min-w-0">' + isi + '</article>';
   const ttd = labels => '<div class="hindari-pecah grid gap-4 pt-4 text-center" style="grid-template-columns:repeat(' + labels.length + ',minmax(0,1fr))">' + labels.map(l => '<div class="flex flex-col gap-14"><span class="font-label text-label-md">' + l + '</span><div class="border-t border-light-outline pt-1.5 font-label text-label-md">(....................)</div></div>').join('') + '</div>';
   const tabel = (kolom, baris) => '<table class="cetak w-full border-collapse text-left"><thead class="bg-light-surface-container-low"><tr>' + kolom.map(c => '<th class="p-1.5 border border-light-outline-variant font-label text-label-md">' + c + '</th>').join('') + '</tr></thead><tbody>' + baris.map(r => '<tr>' + r.map(x => '<td class="p-1.5 border border-light-outline-variant font-body text-body-md align-top">' + x + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
   const teks = t => '<p class="font-body text-body-md">' + t + '</p>';
+  /* Lembar jawaban 1 halaman: identitas (atas) | area pindai | tanda tangan (bawah). Hanya area di antara dua garis potong yang boleh dikirim ke AI. */
+  const garisPotong = t => '<div class="garis-potong"><span>✂ ' + t + '</span></div>';
+  const lembarJawaban = bidang => kertas(kop('LEMBAR JAWABAN', 'DOK-1B') +
+    '<table class="cetak identitas-jawab w-full border-collapse text-left"><tbody>' + ['Nama', 'Posisi dilamar', 'Tanggal tes'].map(x => '<tr><th class="p-1.5 border border-light-outline-variant font-label text-label-md bg-light-surface-container-low">' + x + '</th><td class="p-1.5 border border-light-outline-variant">&nbsp;</td></tr>').join('') + '</tbody></table>' +
+    garisPotong('Potong di sini sebelum dipindai: bagian di atas garis berisi identitas') +
+    '<div class="area-pindai"><p class="font-body text-body-md">No. Kandidat: ______________ &nbsp; Bidang: ' + bidang + '</p><p class="font-label text-label-md">Di antara dua garis potong, jangan menulis nama, nomor telepon, email, atau tanda tangan.</p>' +
+    Array.from({ length: 10 }, (_, i) => '<div class="baris-jawab hindari-pecah"><span class="font-label text-label-md">' + (i + 1) + '.</span><div><i></i><i></i></div></div>').join('') + '</div>' +
+    garisPotong('Potong di sini sebelum dipindai: bagian di bawah garis berisi tanda tangan') +
+    '<div class="ttd-jawab hindari-pecah"><p class="font-body text-body-md">Saya menyatakan mengerjakan tes ini sendiri dan menyetujui tata tertib.</p><p class="font-label text-label-md">Kandidat</p><div class="ruang-ttd"></div><p class="garis-ttd font-label text-label-md">(....................)</p></div>', 'lembar-jawab');
   const rek = (r, g) => g ? '<strong style="color:#DC2626">⛔ ' + E(r) + '</strong>' : E(r);
 
   Halaman.dokumen = async (k, noAwal) => {
@@ -41,8 +50,7 @@
       if (jenis === 'soal') {
         const q = (await api('laporan.lembar', { idBidang })).soal;
         return kertas(kop('LEMBAR SOAL KANDIDAT', 'DOK-1') + teks('No. Kandidat: ______________ &nbsp; Bidang: ' + E(nama)) + '<ol class="list-decimal pl-5 flex flex-col gap-2 font-body text-body-md">' + q.map(s => '<li>' + E(s.pertanyaan) + '</li>').join('') + '</ol>') +
-          kertas(kop('SAMPUL IDENTITAS (TIDAK DIPINDAI)', 'DOK-1A') + tabel(['Isian', 'Data'], [['Nama', ''], ['Posisi dilamar', ''], ['No. Kandidat', ''], ['Tanggal tes', '']]) + teks('Saya menyatakan mengerjakan tes ini sendiri dan menyetujui tata tertib.') + ttd(['Kandidat'])) +
-          kertas(kop('LEMBAR JAWABAN', 'DOK-1B') + teks('No. Kandidat: ______________ &nbsp; Bidang: ' + E(nama) + '<br>Jangan menulis nama, nomor telepon, atau tanda tangan di lembar ini.') + Array.from({ length: 10 }, (_, i) => '<div class="hindari-pecah"><p class="font-label text-label-md">' + (i + 1) + '.</p><div class="h-11 border-b border-light-outline-variant"></div></div>').join(''));
+          lembarJawaban(E(nama));
       }
       if (jenis === 'panduan') {
         const q = (await api('laporan.panduanPenilai', { idBidang })).soal;

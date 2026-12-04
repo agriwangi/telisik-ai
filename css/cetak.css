@@ -1,4 +1,27 @@
-/* Telisik AI v1.0 — cetak A4 */
+/* Telisik AI v1.1 — cetak A4 */
+/* Kop simetris: kolom kiri dan kanan sama lebar sehingga nama perusahaan tepat di tengah */
+.kop-simetris{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;align-items:center;column-gap:8px}
+.kop-logo{justify-self:start;height:48px;max-width:100%;object-fit:contain}
+.kop-teks{text-align:center;min-width:0}
+.kop-kode{justify-self:end}
+/* Lembar jawaban satu halaman */
+.kertas.lembar-jawab{gap:8px}
+.identitas-jawab th{width:30%}
+.identitas-jawab td,.identitas-jawab th{height:28px}
+.garis-potong{display:flex;align-items:center;gap:8px;font-size:9px;line-height:12px;color:#475569}
+.garis-potong::before,.garis-potong::after{content:"";flex:1;border-top:1.5px dashed #475569}
+.area-pindai{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.baris-jawab{display:flex;gap:8px;flex:1 0 56px}
+.baris-jawab>span{width:22px;padding-top:6px}
+.baris-jawab>div{flex:1;display:flex;flex-direction:column}
+.baris-jawab i{flex:1;border-bottom:1px solid #cbd5e1}
+.ttd-jawab{text-align:center}
+.ruang-ttd{height:48px}
+.garis-ttd{width:230px;margin:0 auto;border-top:1px solid #64748b;padding-top:4px}
+@media screen and (max-width:639px){
+  .kop-simetris{grid-template-columns:minmax(0,1fr);justify-items:center;row-gap:4px}
+  .kop-logo,.kop-kode{justify-self:center}
+}
 @media screen and (max-width:639px){
   .kertas table.cetak{font-size:11px}.kertas table.cetak td,.kertas table.cetak th{padding:3px;font-size:11px;line-height:15px;overflow-wrap:anywhere}
 }
@@ -12,6 +35,8 @@
   .kertas:last-child{break-after:auto}
   .kertas{gap:12px!important}
   .hindari-pecah,tr{break-inside:avoid}
+  .kertas.lembar-jawab{height:263mm;gap:6px!important;break-inside:avoid}
+  .lembar-jawab .baris-jawab{flex:1 1 0}
   thead{display:table-header-group}
   table.cetak td,table.cetak th{font-size:10.5px;line-height:14px}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
