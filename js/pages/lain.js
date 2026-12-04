@@ -1,4 +1,4 @@
-/* Telisik AI v1.0 — arsip & riwayat, pengaturan */
+/* Interview Kandidat v1.2 — arsip & riwayat, pengaturan */
 (function () {
   const { E, btn, badge, badgeRek, badgeStatus, card, field, input, area, select, table, alert, bar, pct, ukuran, tgl, MUTED, OK, WARN, NETRAL } = U;
 
@@ -41,10 +41,11 @@
     if (!k.hidup()) return;
     k.kepala('Pengaturan Sistem', 'Hanya Admin. Setiap perubahan dicatat.');
     let logo = p.set.kop.logo || '', tabAktif = tabAwal || 'akun';
+    const saya = ((Sesi.baca() || {}).user || {}).email || '';   // akun sendiri: tombol Hapus nonaktif (server juga menolak)
     const simpanBtn = a => '<div class="flex justify-end">' + btn('Simpan Pengaturan', { jenis: 'primary', ic: 'save', act: a }) + '</div>';
     function gambar() {
       const s = p.set;
-      const paneAkun = card(table(['Email Google', 'Nama', 'Peran', 'Status', 'Terakhir masuk', 'Aksi'], akun.map(u => ['<span class="break-all">' + E(u.email) + '</span>', E(u.nama), E(u.role), badge(u.aktif ? 'Aktif' : 'Nonaktif', u.aktif ? OK : NETRAL), tgl(u.terakhirMasuk), btn('Ubah', { ic: 'edit', act: 'akun', arg: u.email })])) + '<div class="flex justify-end">' + btn('Tambah Akun', { jenis: 'accent', ic: 'person_add', act: 'akun', arg: '' }) + '</div>', 'Akun Staf');
+      const paneAkun = card(table(['Email Google', 'Nama', 'Peran', 'Status', 'Terakhir masuk', 'Aksi'], akun.map(u => ['<span class="break-all">' + E(u.email) + '</span>', E(u.nama), E(u.role), badge(u.aktif ? 'Aktif' : 'Nonaktif', u.aktif ? OK : NETRAL), tgl(u.terakhirMasuk), '<div class="flex flex-wrap gap-2">' + btn('Ubah', { ic: 'edit', act: 'akun', arg: u.email }) + btn('Hapus', { ic: 'delete', act: 'hapusAkun', arg: u.email, mati: u.email.toLowerCase() === saya, label: u.email.toLowerCase() === saya ? 'Akun Anda sendiri tidak bisa dihapus' : 'Hapus akun ' + u.nama }) + '</div>'])) + '<div class="flex justify-end">' + btn('Tambah Akun', { jenis: 'accent', ic: 'person_add', act: 'akun', arg: '' }) + '</div>', 'Akun Staf');
       const n = (name, v) => input(name, String(v), 'number');
       const paneNilai = card('<div id="fNilai" class="flex flex-col gap-3"><div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' + field('Bobot K3 (%)', n('k3', s.bobot.k3)) + field('Bobot Teknis (%)', n('teknis', s.bobot.teknis)) + field('Bobot Sikap (%)', n('sikap', s.bobot.sikap)) + '</div><p id="jumlah" class="font-label text-label-lg" aria-live="polite"></p><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + field('Sangat Direkomendasikan, mulai (%)', n('sangat', s.batas.sangat)) + field('Direkomendasikan, mulai (%)', n('rekom', s.batas.rekom)) + field('Dipertimbangkan, mulai (%)', n('timbang', s.batas.timbang)) + field('Batas minimum aspek K3 (%), paling rendah 60', n('batasK3', s.batas.k3)) + field('Soal no. 1 menggugurkan bila nilai paling tinggi', select('q1', [[2, '2'], [3, '3'], [4, '4']], s.batas.q1)) + '</div></div>' + alert('Standar K3 tidak bisa diperlonggar. Perubahan tidak mengubah kandidat yang sudah diputuskan; kandidat lain dihitung ulang.', NETRAL, 'info') + simpanBtn('simpanNilai'), 'Bobot & Batas');
       const paneTes = card('<div id="fTes" class="flex flex-col gap-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + field('Interval snapshot (detik)', n('snapshotDetik', s.tes.snapshotDetik)) + field('Maks rekaman per soal (menit)', n('rekamMenit', s.tes.rekamMenit)) + field('Transkripsi suara oleh AI', select('transkripsiAI', [['ya', 'Aktif'], ['tidak', 'Mati (HRD mendengar dan mengetik)']], s.tes.transkripsiAI ? 'ya' : 'tidak')) + field('Masa simpan berkas (tahun)', n('retensiTahun', s.tes.retensiTahun)) + '</div>' + field('Tata tertib (versi ' + s.tataTertib.versi + '), satu butir per baris', area('tataTertib', s.tataTertib.butir.join('\n'), 10), 'Menyimpan perubahan membuat versi baru.') + '</div>' + simpanBtn('simpanTes'), 'Tes & Tata Tertib');
@@ -65,6 +66,12 @@
         const u = akun.find(x => x.email === email) || { email: '', nama: '', role: 'HRD', aktif: true };
         const r = await U.dialog(email ? 'Ubah Akun' : 'Tambah Akun', field('Email Google', input('email', u.email, 'email', email ? 'readonly' : '')) + field('Nama', input('nama', u.nama)) + field('Peran', select('role', ['Admin', 'HRD', 'Manajemen'], u.role)) + field('Status', select('aktif', [['ya', 'Aktif'], ['tidak', 'Nonaktif']], u.aktif ? 'ya' : 'tidak')), 'Simpan');
         if (r) await U.jalan(t, async () => { await api('user.simpan', { email: r.email, nama: r.nama, role: r.role, aktif: r.aktif === 'ya' }); akun = await api('user.daftar'); tabAktif = 'akun'; gambar(); }, 'Akun disimpan.');
+      },
+      hapusAkun: async (t, email) => {
+        const u = akun.find(x => x.email === email);
+        if (!u) return;
+        const ya = await U.dialog('Hapus Akun Staf', '<p class="font-body text-body-md break-words">Hapus akun <strong>' + E(u.nama) + '</strong> (<span class="break-all">' + E(u.email) + '</span>)?</p><p class="font-body text-body-md">Akun ini langsung kehilangan akses. Riwayat penilaian, keputusan, tanda tangan, dan log miliknya tetap tersimpan.</p>', 'Hapus');
+        if (ya) await U.jalan(t, async () => { await api('user.hapus', { email }); akun = await api('user.daftar'); await Aplikasi.segarkanAwal(); tabAktif = 'akun'; gambar(); }, 'Akun dihapus.');
       },
       simpanNilai: t => { const f = U.form(document.getElementById('fNilai')); simpan(t, 'nilai', { bobot: { k3: Number(f.k3), teknis: Number(f.teknis), sikap: Number(f.sikap) }, batas: { sangat: Number(f.sangat), rekom: Number(f.rekom), timbang: Number(f.timbang), k3: Number(f.batasK3), q1: Number(f.q1) } }); },
       simpanTes: t => { const f = U.form(document.getElementById('fTes')); simpan(t, 'tes', { tes: { snapshotDetik: Number(f.snapshotDetik), rekamMenit: Number(f.rekamMenit), transkripsiAI: f.transkripsiAI === 'ya', retensiTahun: Number(f.retensiTahun) }, tataTertib: f.tataTertib.split('\n').map(x => x.trim()).filter(Boolean) }); },

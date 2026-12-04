@@ -1,4 +1,4 @@
-/* Telisik AI v1.0 — komponen tampilan (kelas sama dengan mockup yang disetujui) */
+/* Interview Kandidat v1.2 — komponen tampilan (kelas sama dengan mockup yang disetujui) */
 (function () {
   const E = v => String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SURF = 'bg-light-surface-container dark:bg-dark-surface-container';
@@ -122,5 +122,8 @@
       document.querySelectorAll('[data-pane^="' + g + ':"]').forEach(x => x.classList.toggle('hidden', x.dataset.pane !== tb.dataset.tab));
     }
   });
-  window.U = { E, SURF, LOW, LINE, CARD, MUTED, HEAD, INPUT, OK, WARN, KO, NETRAL, BTN, icon, btn, badge, badgeRek, badgeStatus, card, field, input, area, select, alert, table, tabs, bar, logo, temaBtn, memuat, keadaan, toast, dialog, jalan, pct, tgl, tglPendek, ukuran, keTanggalInput, dariTanggalInput, bacaDataUrl, b64, muatGambar, kompres, unduh, salin, form };
+  /* Hak cipta di tampilan aplikasi saja (kelas no-print: tidak ikut tercetak). Teks tetap di kode, tidak bisa diubah dari Pengaturan. */
+  const HAK_CIPTA = '© 2026 A Mustopa F';
+  const hakCipta = kelas => '<p data-hakcipta class="no-print font-mono text-mono-sm text-center ' + MUTED + ' ' + (kelas || '') + '">' + HAK_CIPTA + '</p>';
+  window.U = { hakCipta, E, SURF, LOW, LINE, CARD, MUTED, HEAD, INPUT, OK, WARN, KO, NETRAL, BTN, icon, btn, badge, badgeRek, badgeStatus, card, field, input, area, select, alert, table, tabs, bar, logo, temaBtn, memuat, keadaan, toast, dialog, jalan, pct, tgl, tglPendek, ukuran, keTanggalInput, dariTanggalInput, bacaDataUrl, b64, muatGambar, kompres, unduh, salin, form };
 })();

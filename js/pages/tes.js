@@ -1,4 +1,4 @@
-/* Telisik AI v1.0 — ruang tes kandidat: tata tertib -> izin -> bidang -> 10 soal -> tanda tangan -> terkunci */
+/* Interview Kandidat v1.2 — ruang tes kandidat: tata tertib -> izin -> bidang -> 10 soal -> tanda tangan -> terkunci */
 (function () {
   const { E, icon, btn, badge, alert, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN } = U;
   const akar = document.getElementById('akar');
@@ -15,12 +15,12 @@
   const kunciLokal = () => 'telisik_jwb_' + K.noKandidat;
   const simpanLokal = () => { try { localStorage.setItem(kunciLokal(), JSON.stringify(teks)); } catch (e) {} };
 
-  const kepala = (sub, kanan) => '<header class="sticky top-0 z-30 ' + SURF + ' border-b ' + LINE + ' px-4 py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-2.5 min-w-0">' + U.logo('h-8') + '<div class="min-w-0"><p class="font-headline text-title-md ' + HEAD + ' leading-tight">Telisik AI</p><p class="font-mono text-mono-sm ' + MUTED + '">' + E(sub || '') + '</p></div></div><div class="flex items-center gap-2">' + (kanan || '') + U.temaBtn() + '</div></header>';
-  const bingkai = isi => { akar.innerHTML = '<div class="min-h-screen flex flex-col max-w-2xl mx-auto">' + isi + '</div>'; window.scrollTo(0, 0); };
+  const kepala = (sub, kanan) => '<header class="sticky top-0 z-30 ' + SURF + ' border-b ' + LINE + ' px-4 py-3 flex items-center justify-between gap-3"><div class="flex items-center gap-2.5 min-w-0">' + U.logo('h-8') + '<div class="min-w-0"><p class="font-headline text-title-md ' + HEAD + ' leading-tight">Interview Kandidat</p><p class="font-mono text-mono-sm ' + MUTED + '">' + E(sub || '') + '</p></div></div><div class="flex items-center gap-2">' + (kanan || '') + U.temaBtn() + '</div></header>';
+  const bingkai = isi => { akar.innerHTML = '<div class="min-h-screen flex flex-col max-w-2xl mx-auto">' + isi + (isi.includes('data-hakcipta') ? '' : U.hakCipta('px-4 py-3')) + '</div>'; window.scrollTo(0, 0); };
   const pesanPenuh = (judul, ic, pesan, aksi) => bingkai(kepala('') + '<main class="flex-1 p-4 flex items-center">' + U.keadaan(judul, ic, pesan, aksi) + '</main>');
 
   const GALAT = {
-    TAUTAN_TIDAK_VALID: ['Tautan tidak dikenal', 'link_off'], DIBATALKAN: ['Tautan dibatalkan', 'link_off'], KEDALUWARSA: ['Tautan sudah kedaluwarsa', 'link_off'],
+    TAUTAN_TIDAK_VALID: ['Tautan tidak dikenal', 'link_off'], DIBATALKAN: ['Tautan dibatalkan', 'link_off'], BELUM_SETUJU: ['Persetujuan belum tercatat', 'lock'], KEDALUWARSA: ['Tautan sudah kedaluwarsa', 'link_off'],
     BELUM_WAKTUNYA: ['Tes belum dibuka', 'schedule'], TERKUNCI: ['Sesi terkunci', 'lock'], JARINGAN: ['Menunggu sinyal', 'wifi_off'], SIBUK: ['Server sedang ramai', 'cloud_upload']
   };
   function tampilGalat(e) {
@@ -35,7 +35,7 @@
 
   async function muat(pindah) {
     if (!token) return pesanPenuh('Tautan tidak lengkap', 'link_off', 'Buka tautan dari pesan WhatsApp HRD.', btn('Ke Beranda', { href: 'index.html' }));
-    if (/FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(navigator.userAgent)) return pesanPenuh('Buka di Chrome atau Safari', 'open_in_browser', 'Peramban di dalam aplikasi pesan dapat menghalangi kamera.', btn('Salin Tautan', { jenis: 'accent', act: 'salinTautan', ic: 'content_copy' }));
+    if (/FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent)) return pesanPenuh('Buka di Chrome atau Safari', 'open_in_browser', 'Peramban di dalam aplikasi pesan dapat menghalangi kamera.', btn('Salin Tautan', { jenis: 'accent', act: 'salinTautan', ic: 'content_copy' }));
     bingkai(kepala('') + '<main class="p-4">' + U.memuat('Menyiapkan sesi Anda…') + '</main>');
     try {
       await tunda(Math.random() * 4500);                       // jitter agar 30-50 kandidat tidak serentak
@@ -72,21 +72,21 @@
     const terkunci = K.bidangDikunci || K.soalDimulai;
     bingkai(kepala('No. ' + K.noKandidat) +
       '<nav aria-label="Tahapan" class="' + SURF + ' border-b ' + LINE + ' px-4 py-3"><ol class="grid grid-cols-4 gap-2 text-center">' + langkah + '</ol></nav>' +
-      '<main class="flex-1 p-4 flex flex-col gap-5 pb-32">' +
+      '<main class="flex-1 p-4 flex flex-col gap-5 pb-48">' +
       '<section class="' + CARD + ' p-4 flex flex-col gap-3.5"><div class="flex items-center justify-between gap-2"><h1 class="font-headline text-headline-sm ' + HEAD + '">Tata Tertib Pelaksanaan Tes</h1>' + badge('Wajib Dibaca', WARN) + '</div>' +
       '<div id="kotakTertib" tabindex="0" class="max-h-64 overflow-y-auto rounded border ' + LINE + ' p-3"><ol class="flex flex-col gap-2.5 text-body-md">' + butir + '</ol></div>' +
       '<p id="petunjukGulir" class="font-body text-body-md ' + MUTED + '">Gulir sampai butir terakhir untuk dapat mencentang.</p>' +
       '<label class="flex items-start gap-3 p-3 rounded ' + LOW + ' border ' + LINE + ' cursor-pointer min-h-[48px]"><input id="setuju" type="checkbox" disabled class="mt-0.5 w-5 h-5 rounded text-forest-green focus:ring-forest-green"><span class="font-label text-label-lg">Saya telah membaca, memahami, dan menyetujui seluruh tata tertib pelaksanaan tes</span></label></section>' +
       '<section class="' + CARD + ' p-4 flex flex-col gap-4"><div class="flex items-center justify-between gap-2"><h2 class="font-headline text-title-md ' + HEAD + '">2. Izin &amp; Uji Kamera dan Mikrofon</h2><span id="statusAlat">' + badge('Menunggu izin', WARN) + '</span></div>' +
       '<p class="font-body text-body-md ' + MUTED + '">Kamera wajib: foto diambil berkala selama tes. Mikrofon dipakai bila Anda menjawab lisan. Peramban akan meminta izin Anda.</p>' +
-      btn('Izinkan Kamera &amp; Mikrofon', { jenis: 'accent', ic: 'videocam', act: 'izin', penuh: true }) +
+      btn('Izinkan Kamera &amp; Mikrofon', { jenis: 'accent', ic: 'videocam', act: 'izin', penuh: true, id: 'tombolIzin', mati: true }) +
+      '<p id="petunjukIzin" class="font-body text-body-md ' + MUTED + '">Centang persetujuan tata tertib di atas untuk mengaktifkan tombol ini. Kamera dan mikrofon tidak aktif sebelum Anda setuju.</p>' +
       '<div class="relative rounded-md overflow-hidden border ' + LINE + ' bg-dark-background h-48 flex items-center justify-center"><video id="pratinjau" class="w-full h-full object-cover hidden"></video><span id="labelKamera" class="px-2 py-0.5 rounded bg-dark-surface-container text-dark-primary font-label text-label-md absolute bottom-2">Kamera belum aktif</span></div><div id="bantuanIzin"></div></section>' +
       '<section class="' + CARD + ' p-4 flex flex-col gap-3"><label for="bidang" class="font-headline text-title-md ' + HEAD + '">3. Pemilihan Bidang Posisi</label>' +
       U.select('bidang', [['', 'Pilih bidang yang dilamar']].concat(K.bidang.map(b => [b.id, b.nama])), K.idBidang, 'id="bidang"' + (terkunci ? ' disabled' : '')) +
-      '<p class="font-body text-body-md ' + MUTED + '">' + (terkunci ? 'Bidang sudah ditetapkan.' : 'Pilihan dikunci setelah soal pertama tampil.') + '</p></section></main>' +
-      '<div class="fixed bottom-0 inset-x-0 z-30 ' + SURF + ' border-t ' + LINE + ' p-4"><div class="max-w-2xl mx-auto">' + btn(K.soalDimulai ? 'Lanjutkan Tes' : 'Mulai Sesi Interview Sekarang', { jenis: 'primary', ic: 'play_arrow', act: 'mulai', penuh: true, id: 'mulai', mati: true }) + '</div></div>');
+      '<p class="font-body text-body-md ' + MUTED + '">' + (terkunci ? 'Bidang sudah ditetapkan.' : 'Pilihan dikunci setelah soal pertama tampil.') + '</p></section>' + U.hakCipta() + '</main>' +
+      '<div class="fixed bottom-0 inset-x-0 z-30 ' + SURF + ' border-t ' + LINE + ' p-4"><div class="max-w-2xl mx-auto flex flex-col gap-2"><p id="alasanMulai" aria-live="polite" class="font-body text-body-md text-center ' + MUTED + '"></p>' + btn(K.soalDimulai ? 'Lanjutkan Tes' : 'Mulai Sesi Interview Sekarang', { jenis: 'primary', ic: 'play_arrow', act: 'mulai', penuh: true, id: 'mulai', mati: true }) + '</div></div>');
     const kotak = document.getElementById('kotakTertib'), cek = document.getElementById('setuju');
-    if (K.setuju) { cek.disabled = false; cek.checked = true; }
     const gulir = () => { if (kotak.scrollTop + kotak.clientHeight >= kotak.scrollHeight - 6) { cek.disabled = false; document.getElementById('petunjukGulir').textContent = 'Silakan centang persetujuan.'; } };
     kotak.addEventListener('scroll', gulir); gulir();
     cek.addEventListener('change', segarMulai);
@@ -94,14 +94,35 @@
     Proctor.pasangVideo(document.getElementById('pratinjau'));
     segarMulai();
   }
+  const aturTombol = (b, hidup, jenis) => {
+    b.disabled = !hidup;
+    b.className = 'inline-flex items-center justify-center gap-2 min-h-[48px] w-full px-4 py-2 rounded font-label text-label-lg ' + U.BTN[hidup ? jenis : 'off'];
+  };
+  function matikanKamera() {
+    Proctor.matikan(); mik = false;
+    document.getElementById('pratinjau').classList.add('hidden');
+    document.getElementById('labelKamera').textContent = 'Kamera belum aktif';
+    document.getElementById('statusAlat').innerHTML = badge('Menunggu izin', WARN);
+    document.getElementById('bantuanIzin').innerHTML = '';
+  }
+  /* Tanpa centang: kamera & mikrofon mati, tombol izin dan mulai terkunci. */
   function segarMulai() {
     const b = document.getElementById('mulai');
     if (!b) return;
-    const ok = document.getElementById('setuju').checked && Proctor.aliran && document.getElementById('bidang').value !== '';
-    b.disabled = !ok;
-    b.className = 'inline-flex items-center justify-center gap-2 min-h-[48px] w-full px-4 py-2 rounded font-label text-label-lg ' + U.BTN[ok ? 'primary' : 'off'];
+    const setuju = document.getElementById('setuju').checked;
+    if (!setuju && Proctor.aliran) matikanKamera();
+    const izin = document.getElementById('tombolIzin');
+    if (!izin.dataset.sibuk) aturTombol(izin, setuju, 'accent');
+    document.getElementById('petunjukIzin').classList.toggle('hidden', setuju);
+    const kurang = [];
+    if (!setuju) kurang.push('centang persetujuan tata tertib');
+    if (!Proctor.aliran) kurang.push('aktifkan kamera');
+    if (document.getElementById('bidang').value === '') kurang.push('pilih bidang');
+    document.getElementById('alasanMulai').textContent = kurang.length ? 'Untuk memulai: ' + kurang.join(', ') + '.' : 'Siap dimulai.';
+    if (!b.dataset.sibuk) aturTombol(b, !kurang.length, 'primary');
   }
   async function mintaIzin(tombol) {
+    if (!document.getElementById('setuju').checked) return segarMulai();
     await U.jalan(tombol, async () => {
       const h = await Proctor.izin();
       const status = document.getElementById('statusAlat'), bantu = document.getElementById('bantuanIzin');
@@ -120,6 +141,7 @@
     segarMulai();
   }
   async function mulaiTes(tombol) {
+    if (!document.getElementById('setuju').checked || !Proctor.aliran) return segarMulai();
     Proctor.layarPenuh();
     const idBidang = document.getElementById('bidang').value;
     await U.jalan(tombol, async () => {
@@ -171,7 +193,7 @@
       '<section class="' + CARD + ' overflow-hidden flex flex-col"><div role="tablist" class="grid grid-cols-2 border-b ' + LINE + ' ' + LOW + '">' + tabBtn('lisan', 'mic', 'Jawab Lisan') + tabBtn('tulis', 'edit_note', 'Ketik Jawaban') + '</div>' +
       (tab === 'lisan' ? '<div class="p-5 flex flex-col items-center gap-4">' + lisan + '</div>' :
         '<div class="p-5 flex flex-col gap-3">' + U.field('Ketik Jawaban Anda', U.area('jawaban', teks[no], 6, 'id="jawaban" maxlength="1000" placeholder="Tulis jawaban Anda secara berurutan dan jelas..."')) + '<div class="flex items-center justify-between gap-2"><span class="font-body text-body-md ' + MUTED + '">Tersimpan otomatis</span><span id="hitungKar" class="font-mono text-mono-sm ' + MUTED + '">' + (teks[no] || '').length + ' / 1000</span></div></div>') +
-      '</section><div id="kotakAntre"></div><div class="self-start inline-flex items-center gap-2 px-3.5 py-2 rounded-full ' + SURF + ' border ' + LINE + '">' + icon('visibility', 'text-forest-green text-title-md') + '<span id="hitungLanggar" class="font-label text-label-md">Peringatan layar: ' + Proctor.jumlah + '</span></div></main>' +
+      '</section><div id="kotakAntre"></div><div class="self-start inline-flex items-center gap-2 px-3.5 py-2 rounded-full ' + SURF + ' border ' + LINE + '">' + icon('visibility', 'text-forest-green text-title-md') + '<span id="hitungLanggar" class="font-label text-label-md">Peringatan layar: ' + Proctor.jumlah + '</span></div>' + U.hakCipta() + '</main>' +
       '<footer class="fixed bottom-0 inset-x-0 z-30 ' + SURF + ' border-t ' + LINE + ' p-4"><div class="max-w-2xl mx-auto grid grid-cols-2 gap-3">' + btn('Sebelumnya', { ic: 'arrow_back', act: 'sebelum', mati: soalNo === 1 }) + btn(soalNo === 10 ? 'Selesai' : 'Simpan &amp; Lanjut', { jenis: 'primary', ic: 'arrow_forward', act: 'lanjut' }) + '</div></footer>');
     const ta = document.getElementById('jawaban');
     if (ta) {

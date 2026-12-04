@@ -1,4 +1,4 @@
-/* Telisik AI v1.0 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
+/* Interview Kandidat v1.2 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, area, table, alert, icon, pct, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
   const aspek = n => n <= 2 ? 'K3' : n >= 9 ? 'Sikap' : 'Teknis';

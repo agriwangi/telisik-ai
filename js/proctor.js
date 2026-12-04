@@ -1,4 +1,4 @@
-/* Telisik AI v1.0 — pengaman ruang tes: menghambat dan mencatat, bukan jaminan bebas curang. */
+/* Interview Kandidat v1.2 — pengaman ruang tes: menghambat dan mencatat, bukan jaminan bebas curang. */
 (function () {
   let aktif = false, catat = () => {}, ingatkan = () => {}, video = null, stream = null, jam = null, abaikanSampai = 0, pergiSejak = 0, pelanggaran = 0, soal = () => 0, foto = () => {};
   const kejadian = (jenis, detik) => catat({ jenis, detik: detik || 0, soal: soal(), waktu: new Date().toISOString() });
@@ -14,6 +14,12 @@
       return { kamera: true, mikrofon: mik };
     } catch (e) { return { kamera: false, mikrofon: false }; }
     finally { abaikan(2500); }
+  }
+  /* dipakai bila persetujuan dibatalkan sebelum tes dimulai */
+  function matikan() {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    if (video) video.srcObject = null;
   }
   function pasangVideo(el) { video = el; if (stream && el) { el.srcObject = stream; el.muted = true; el.playsInline = true; el.play().catch(() => {}); } }
   function jepret() {
@@ -61,5 +67,5 @@
     stream = null;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
-  window.Proctor = { izin, pasangVideo, mulai, selesai, layarPenuh, abaikan, get aliran() { return stream; }, get jumlah() { return pelanggaran; } };
+  window.Proctor = { izin, matikan, pasangVideo, mulai, selesai, layarPenuh, abaikan, get aliran() { return stream; }, get jumlah() { return pelanggaran; } };
 })();

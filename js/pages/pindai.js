@@ -1,4 +1,4 @@
-/* Telisik AI v1.0 — pindai lembar jawaban: ambil/unggah -> potong & tutup identitas -> konfirmasi -> AI membaca.
+/* Interview Kandidat v1.2 — pindai lembar jawaban: ambil/unggah -> potong & tutup identitas -> konfirmasi -> AI membaca.
    Gambar asli tidak pernah meninggalkan perangkat; hanya salinan yang sudah dipotong/ditutup yang dikirim. */
 (function () {
   const { E, btn, badge, card, field, select, area, alert, icon, CARD, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
@@ -6,7 +6,7 @@
   async function halamanPdf(file) {
     const pdf = await import('../../vendor/pdf.min.mjs');
     pdf.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.mjs';
-    const doc = await pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const doc = await pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;   // patuh CSP (tanpa eval)
     if (doc.numPages > 6) throw new Error('PDF maksimal 6 halaman untuk satu kandidat.');
     const out = [];
     for (let i = 1; i <= doc.numPages; i++) {

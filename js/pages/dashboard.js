@@ -1,4 +1,4 @@
-/* Telisik AI v1.0 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
+/* Interview Kandidat v1.2 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
 (function () {
   const { E, btn, badge, badgeRek, badgeStatus, card, field, input, select, table, bar, pct, icon, CARD, LINE, HEAD, MUTED } = U;
   const STATUS = ['Pending', 'Disetujui', 'Cadangan', 'Ditolak'];
@@ -16,7 +16,7 @@
   function eksporExcel(rows) {
     const kepala = ['Bidang', 'Peringkat', 'Nomor', 'K3', 'Teknis', 'Sikap', 'Total', 'Rekomendasi', 'Status Keputusan', 'Status Proses'];
     const baris = urutBidang(rows).map(r => [Aplikasi.namaBidang(r.idBidang), r.peringkat || '-', r.no, pct(r.k3), pct(r.teknis), pct(r.sikap), pct(r.total), r.rekomendasi, r.statusKeputusan, r.statusProses]);
-    U.unduh('Rekap_Telisik_AI_' + new Date().toISOString().slice(0, 10) + '.xlsx', XLSXKecil.buat([{ nama: 'Rekap & Peringkat', baris: [kepala].concat(baris) }]));
+    U.unduh('Rekap_Interview_Kandidat_' + new Date().toISOString().slice(0, 10) + '.xlsx', XLSXKecil.buat([{ nama: 'Rekap & Peringkat', baris: [kepala].concat(baris) }]));
   }
   window.eksporExcel = eksporExcel;
 

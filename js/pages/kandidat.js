@@ -1,4 +1,4 @@
-/* Telisik AI v1.0 — kandidat, jadwal, undangan massal, WhatsApp, bank soal, bidang baru AI */
+/* Interview Kandidat v1.2 — kandidat, jadwal, undangan massal, WhatsApp, bank soal, bidang baru AI */
 (function () {
   const { E, btn, badge, card, field, input, area, select, table, alert, CARD, LINE, MUTED, OK, WARN, NETRAL } = U;
   const PROSES = ['Terdaftar', 'Diundang', 'Sedang Tes', 'Menunggu Tanda Tangan', 'Lembar Diunggah', 'Terkirim', 'Dinilai', 'Diputuskan'];
@@ -116,7 +116,7 @@
         await segarkan();
       }),
       salinSemua: () => U.salin(tautan.map(u => u.nama + '\t' + u.hp + '\t' + u.tautan).join('\n')),
-      unduhTautan: () => U.unduh('Undangan_Telisik_AI.xlsx', XLSXKecil.buat([{ nama: 'Undangan', baris: [['Nomor', 'Nama', 'HP', 'Tautan', 'Berlaku mulai', 'Berlaku sampai']].concat(tautan.map(u => [u.noKandidat, u.nama, u.hp, u.tautan, U.tgl(u.berlakuMulai), U.tgl(u.berlakuSampai)])) }]))
+      unduhTautan: () => U.unduh('Undangan_Interview_Kandidat.xlsx', XLSXKecil.buat([{ nama: 'Undangan', baris: [['Nomor', 'Nama', 'HP', 'Tautan', 'Berlaku mulai', 'Berlaku sampai']].concat(tautan.map(u => [u.noKandidat, u.nama, u.hp, u.tautan, U.tgl(u.berlakuMulai), U.tgl(u.berlakuSampai)])) }]))
     });
     kerangka(argTab && ubah ? argTab : 'daftar');
   };

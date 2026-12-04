@@ -1,9 +1,30 @@
 <!DOCTYPE html>
-<!-- Telisik AI v1.0 — [FRONTEND -> repo GitHub privat / Cloudflare Pages] -->
+<!-- Interview Kandidat v1.2 — [FRONTEND -> repo GitHub privat / Cloudflare Pages] -->
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Telisik AI — Beranda</title>
+<title>Interview Kandidat — Tes &amp; Penilaian Kandidat PT. Agri Wangi Sentosa</title>
+<meta name="description" content="Aplikasi tes dan penilaian kandidat berbantuan AI milik PT. Agri Wangi Sentosa: tes interview lewat tautan, penilaian K3, verifikasi HRD, keputusan Manajemen.">
+<link rel="canonical" href="https://telisik-ai.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:site_name" content="Interview Kandidat">
+<meta property="og:title" content="Interview Kandidat — Tes &amp; Penilaian Kandidat PT. Agri Wangi Sentosa">
+<meta property="og:description" content="Aplikasi tes dan penilaian kandidat berbantuan AI milik PT. Agri Wangi Sentosa: tes interview lewat tautan, penilaian K3, verifikasi HRD, keputusan Manajemen.">
+<meta property="og:url" content="https://telisik-ai.pages.dev/">
+<meta property="og:image" content="https://telisik-ai.pages.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo Agriwangi — Interview Kandidat">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Interview Kandidat — Tes &amp; Penilaian Kandidat PT. Agri Wangi Sentosa">
+<meta name="twitter:description" content="Aplikasi tes dan penilaian kandidat berbantuan AI milik PT. Agri Wangi Sentosa: tes interview lewat tautan, penilaian K3, verifikasi HRD, keputusan Manajemen.">
+<meta name="twitter:image" content="https://telisik-ai.pages.dev/assets/og.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#15803D">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Interview Kandidat">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Interview Kandidat", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "description": "Aplikasi tes dan penilaian kandidat berbantuan AI milik PT. Agri Wangi Sentosa: tes interview lewat tautan, penilaian K3, verifikasi HRD, keputusan Manajemen.", "url": "https://telisik-ai.pages.dev/", "softwareVersion": "1.2", "inLanguage": "id", "publisher": {"@type": "Organization", "name": "PT. Agri Wangi Sentosa"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Siapa yang bisa memakai aplikasi ini?", "acceptedAnswer": {"@type": "Answer", "text": "Staf PT. Agri Wangi Sentosa yang emailnya didaftarkan Admin, dan kandidat yang menerima tautan tes dari HRD."}}, {"@type": "Question", "name": "Apakah kandidat perlu membuat akun?", "acceptedAnswer": {"@type": "Answer", "text": "Tidak. Kandidat membuka tautan dari HRD. Tautan berlaku 24 jam dan sekali pakai."}}, {"@type": "Question", "name": "Kapan kamera dan mikrofon aktif?", "acceptedAnswer": {"@type": "Answer", "text": "Hanya setelah kandidat mencentang persetujuan tata tertib dan mengizinkannya. Foto diambil berkala selama tes."}}, {"@type": "Question", "name": "Apakah keputusan dibuat oleh AI?", "acceptedAnswer": {"@type": "Answer", "text": "Tidak. Nilai AI hanya draf yang harus diverifikasi HRD, dan keputusan akhir dibuat oleh Manajemen."}}, {"@type": "Question", "name": "Apakah identitas kandidat dikirim ke AI?", "acceptedAnswer": {"@type": "Answer", "text": "Nama, nomor HP, dan email kandidat tidak dikirim ke AI. Lembar jawaban dipotong sebelum dipindai."}}]}]}</script>
 <link rel="icon" href="assets/logo.png">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/cetak.css">
@@ -16,9 +37,9 @@
     <header class="sticky top-0 z-30 bg-light-surface-container dark:bg-dark-surface-container border-b border-light-outline-variant dark:border-dark-outline-variant">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <span class="inline-flex items-center bg-white rounded px-1.5 py-1 shrink-0"><img src="assets/logo.png" alt="Logo Agriwangi" class="h-8 sm:h-10 w-auto"></span>
+          <span class="inline-flex items-center bg-white rounded px-1.5 py-1 shrink-0"><picture><source srcset="assets/logo.webp" type="image/webp"><img src="assets/logo.png" alt="Logo Agriwangi" width="720" height="247" decoding="async" class="h-8 sm:h-10 w-auto"></picture></span>
           <div class="hidden min-[400px]:flex flex-col">
-            <span class="whitespace-nowrap font-headline text-title-lg text-earth-brown dark:text-dark-secondary leading-none">Telisik AI</span>
+            <span class="whitespace-nowrap font-headline text-title-lg text-earth-brown dark:text-dark-secondary leading-none">Interview Kandidat</span>
             <span class="hidden sm:block font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant">PT. Agri Wangi Sentosa</span>
           </div>
         </div>
@@ -166,14 +187,39 @@
           </div>
         </div>
       </section>
+      <section id="tanya" class="max-w-3xl mx-auto w-full px-4 sm:px-6 py-10 flex flex-col gap-4">
+        <h2 class="font-headline text-headline-sm text-earth-brown dark:text-dark-secondary">Pertanyaan Umum</h2>
+        <details class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4">
+          <summary class="font-label text-label-lg cursor-pointer">Siapa yang bisa memakai aplikasi ini?</summary>
+          <p class="mt-2 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Staf PT. Agri Wangi Sentosa yang emailnya didaftarkan Admin, dan kandidat yang menerima tautan tes dari HRD.</p>
+        </details>
+        <details class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4">
+          <summary class="font-label text-label-lg cursor-pointer">Apakah kandidat perlu membuat akun?</summary>
+          <p class="mt-2 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Tidak. Kandidat membuka tautan dari HRD. Tautan berlaku 24 jam dan sekali pakai.</p>
+        </details>
+        <details class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4">
+          <summary class="font-label text-label-lg cursor-pointer">Kapan kamera dan mikrofon aktif?</summary>
+          <p class="mt-2 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Hanya setelah kandidat mencentang persetujuan tata tertib dan mengizinkannya. Foto diambil berkala selama tes.</p>
+        </details>
+        <details class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4">
+          <summary class="font-label text-label-lg cursor-pointer">Apakah keputusan dibuat oleh AI?</summary>
+          <p class="mt-2 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Tidak. Nilai AI hanya draf yang harus diverifikasi HRD, dan keputusan akhir dibuat oleh Manajemen.</p>
+        </details>
+        <details class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container p-4">
+          <summary class="font-label text-label-lg cursor-pointer">Apakah identitas kandidat dikirim ke AI?</summary>
+          <p class="mt-2 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Nama, nomor HP, dan email kandidat tidak dikirim ke AI. Lembar jawaban dipotong sebelum dipindai.</p>
+        </details>
+        <div data-pasang-wadah class="flex justify-center pt-2"><button type="button" id="pasang" class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2 rounded font-label text-label-lg bg-tangerine-accent text-on-tangerine-accent"><span class="material-symbols-outlined" aria-hidden="true">download</span><span>Pasang Aplikasi (1 Ketuk)</span></button></div>
+      </section>
     </main>
 
     <!-- Footer -->
     <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container py-5">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">© 2026 PT. Agri Wangi Sentosa — Telisik AI v1.0</span>
+        <span class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">PT. Agri Wangi Sentosa — Interview Kandidat v1.2</span>
         <span class="font-mono text-mono-sm text-light-outline dark:text-dark-outline">Keputusan akhir oleh manusia</span>
       </div>
+      <p data-hakcipta class="no-print font-mono text-mono-sm text-center text-light-on-surface-variant dark:text-dark-on-surface-variant pt-3 px-4">© 2026 A Mustopa F</p>
     </footer>
   </div>
 
@@ -183,5 +229,6 @@
 
 
 <script src="js/ui.js"></script>
+<script src="js/pwa.js"></script>
 <script src="js/pages/beranda.js"></script>
 </body></html>
