@@ -1,10 +1,16 @@
-/* Interview Kandidat v1.4 — klien API (POST text/plain agar tanpa preflight CORS) */
+/* Interview Kandidat v2.0 — klien API (POST text/plain agar tanpa preflight CORS) */
 (function () {
   const KUNCI = 'telisik_sesi';
   const Sesi = {
     baca() { try { const s = JSON.parse(localStorage.getItem(KUNCI) || 'null'); return s && s.berakhir > Date.now() ? s : null; } catch (e) { return null; } },
     simpan(s) { try { localStorage.setItem(KUNCI, JSON.stringify(s)); } catch (e) {} },
     hapus() { try { localStorage.removeItem(KUNCI); } catch (e) {} }
+  };
+  /* v2.0: mode simulasi peran (hanya dihormati server bila akun asli Super Admin; hanya mengurangi izin) */
+  const KUNCI_SIM = 'telisik_simulasi';
+  const Simulasi = {
+    baca() { try { return sessionStorage.getItem(KUNCI_SIM) || ''; } catch (e) { return ''; } },
+    atur(peran) { try { if (peran) sessionStorage.setItem(KUNCI_SIM, peran); else sessionStorage.removeItem(KUNCI_SIM); } catch (e) {} }
   };
   const idAcak = () => Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36)).join('');
   const tunda = ms => new Promise(r => setTimeout(r, ms));
@@ -26,7 +32,7 @@
     opsi = opsi || {};
     if (!siap()) throw Object.assign(new Error('Aplikasi belum dikonfigurasi: isi js/config.js.'), { code: 'BELUM_SETUP' });
     const sesi = Sesi.baca();
-    const badan = JSON.stringify({ action, data: data || {}, token: opsi.token || (sesi && sesi.token) || '', requestId: opsi.requestId || idAcak() });
+    const badan = JSON.stringify({ action, data: data || {}, token: opsi.token || (sesi && sesi.token) || '', requestId: opsi.requestId || idAcak(), simulasi: opsi.token ? '' : Simulasi.baca() });
     const lama = /^(ai\.|pindai|bidang\.ai|laporan|undangan\.massal)/.test(action);
     let ulang = opsi.ulang === undefined ? 2 : opsi.ulang, jeda = 2000, hasil;
     for (;;) {
@@ -35,8 +41,8 @@
       if (hasil.code !== 'SIBUK' || ulang-- <= 0) break;
       await tunda(jeda + Math.random() * 1500); jeda *= 2;
     }
-    if (hasil.code === 'MASUK_DULU' && !opsi.token) { Sesi.hapus(); location.hash = '#/masuk'; }
+    if (hasil.code === 'MASUK_DULU' && !opsi.token) { Sesi.hapus(); Simulasi.atur(''); location.hash = '#/masuk'; }
     throw Object.assign(new Error(hasil.message || 'Gagal.'), { code: hasil.code });
   }
-  Object.assign(window, { api, Sesi, idAcak, tunda });
+  Object.assign(window, { api, Sesi, Simulasi, idAcak, tunda });
 })();

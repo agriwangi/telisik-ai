@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — komponen tampilan (kelas sama dengan mockup yang disetujui) */
+/* Interview Kandidat v2.0 — komponen tampilan (kelas sama dengan mockup yang disetujui) */
 (function () {
   const E = v => String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SURF = 'bg-light-surface-container dark:bg-dark-surface-container';
@@ -33,6 +33,9 @@
     return badge(r, { 'Sangat Direkomendasikan': OK, 'Direkomendasikan': OK, 'Dipertimbangkan': WARN }[r] || NETRAL);
   }
   const badgeStatus = s => badge(s, { Disetujui: OK, Cadangan: WARN }[s] || NETRAL);
+  /* v2.0: status alur rekrutmen (merah tidak dipakai — merah khusus Belum Lolos K3) */
+  const ALUR_GAYA = { 'Menunggu Verifikasi': [WARN, 'hourglass_top'], 'Tidak Lolos Administrasi': [NETRAL, 'block'], 'Diundang Interview Online': [NETRAL, 'mail'], 'Menunggu Pilih Jadwal Offline': [WARN, 'event'], 'Terjadwal Interview Offline': [OK, 'event_available'], 'Selesai Interview': [OK, 'task_alt'] };
+  const badgeAlur = s => { const g = ALUR_GAYA[s] || [NETRAL, 'radio_button_unchecked']; return badge(s || '-', g[0], g[1]); };
   const card = (isi, judul, samping, kelas) => '<section class="' + CARD + ' p-4 sm:p-5 flex flex-col gap-4 min-w-0 ' + (kelas || '') + '">' + (judul ? '<div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-headline text-title-lg ' + HEAD + '">' + judul + '</h2>' + (samping || '') + '</div>' : '') + isi + '</section>';
   const field = (label, kontrol, petunjuk) => '<label class="flex flex-col gap-1.5 min-w-0"><span class="font-label text-label-md">' + label + '</span>' + kontrol + (petunjuk ? '<span class="font-body text-body-md ' + MUTED + '">' + petunjuk + '</span>' : '') + '</label>';
   const input = (name, nilai, tipe, attr) => '<input name="' + name + '" type="' + (tipe || 'text') + '" value="' + E(nilai || '') + '" ' + (attr || '') + ' class="' + INPUT + '">';
@@ -125,5 +128,5 @@
   /* Hak cipta di tampilan aplikasi saja (kelas no-print: tidak ikut tercetak). Teks tetap di kode, tidak bisa diubah dari Pengaturan. */
   const HAK_CIPTA = '© 2026 A Mustopa F';
   const hakCipta = kelas => '<p data-hakcipta class="no-print font-mono text-mono-sm text-center ' + MUTED + ' ' + (kelas || '') + '">' + HAK_CIPTA + '</p>';
-  window.U = { hakCipta, E, SURF, LOW, LINE, CARD, MUTED, HEAD, INPUT, OK, WARN, KO, NETRAL, BTN, icon, btn, badge, badgeRek, badgeStatus, card, field, input, area, select, alert, table, tabs, bar, logo, temaBtn, memuat, keadaan, toast, dialog, jalan, pct, tgl, tglPendek, ukuran, keTanggalInput, dariTanggalInput, bacaDataUrl, b64, muatGambar, kompres, unduh, salin, form };
+  window.U = { badgeAlur, hakCipta, E, SURF, LOW, LINE, CARD, MUTED, HEAD, INPUT, OK, WARN, KO, NETRAL, BTN, icon, btn, badge, badgeRek, badgeStatus, card, field, input, area, select, alert, table, tabs, bar, logo, temaBtn, memuat, keadaan, toast, dialog, jalan, pct, tgl, tglPendek, ukuran, keTanggalInput, dariTanggalInput, bacaDataUrl, b64, muatGambar, kompres, unduh, salin, form };
 })();

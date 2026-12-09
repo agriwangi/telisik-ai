@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — ruang tes kandidat: tata tertib -> izin -> bidang -> 10 soal -> tanda tangan -> terkunci */
+/* Interview Kandidat v2.0 — ruang tes kandidat: tata tertib -> izin -> bidang -> 10 soal -> tanda tangan -> terkunci -> tautan pilih jadwal Interview Offline */
 (function () {
   const { E, icon, btn, badge, alert, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN } = U;
   const akar = document.getElementById('akar');
@@ -297,19 +297,30 @@
       status.textContent = 'Mengirim sisa jawaban. Jangan tutup halaman ini…';
       await tunda(Math.random() * 4500);
       if (!await Antrean.kosongkan(120000)) { sedangKirim = false; status.textContent = 'Belum terkirim. Tunggu sinyal lalu tekan kirim lagi; jawaban Anda aman di perangkat.'; throw new Error('Masih ada data yang belum terkirim.'); }
-      try { await panggil('tes.kirim', { ttd, ttdMime: 'image/png' }, { ulang: 5, requestId: 'kirim-' + K.noKandidat }); }
+      let hasil;
+      try { hasil = await panggil('tes.kirim', { ttd, ttdMime: 'image/png' }, { ulang: 5, requestId: 'kirim-' + K.noKandidat }); }
       catch (e) { sedangKirim = false; status.textContent = 'Belum terkirim. Tekan kirim lagi saat sinyal baik.'; throw e; }
       await Antrean.bersihkan();
       try { localStorage.removeItem(kunciLokal()); } catch (e) {}
-      terimaKasih();
+      terimaKasih((hasil && hasil.jadwal) || '');
     });
   }
-  function terimaKasih() {
+  /* v2.0: setelah Interview Online terkirim, kandidat langsung memilih jadwal Interview Offline lewat tautan pribadi (berlaku 7 hari) */
+  const kotakJadwal = url => url ? '<div class="w-full p-4 rounded-md border-2 border-forest-green flex flex-col gap-3 text-left"><p class="font-label text-label-lg">Langkah berikutnya: pilih jadwal Interview Offline (tatap muka)</p><p class="font-body text-body-md ' + MUTED + '">Tautan pribadi ini berlaku 7 hari. Simpan atau buka sekarang untuk memilih tanggal & jam yang tersedia.</p><div class="flex flex-wrap gap-2">' + btn('Pilih Jadwal Sekarang', { jenis: 'accent', ic: 'event', href: url }) + btn('Salin Tautan Jadwal', { ic: 'content_copy', act: 'salinJadwal', arg: url }) + '</div></div>'
+    : '<div class="w-full flex flex-col gap-2">' + btn('Pilih / Lihat Jadwal Interview Offline', { ic: 'event', act: 'mintaJadwal', penuh: true }) + '</div>';
+  async function mintaJadwal(tombol) {
+    await U.jalan(tombol, async () => {
+      const r = await panggil('tes.kirim', {}, { ulang: 2 });
+      if (r && r.jadwal) location.href = r.jadwal;
+      else U.toast('Jadwal Anda sudah dipilih atau belum dibuka HRD. Gunakan tautan jadwal yang sudah Anda terima, atau hubungi HRD.', true);
+    });
+  }
+  function terimaKasih(jadwal) {
     Proctor.selesai(); document.body.classList.remove('select-none');
     bingkai('<main class="flex-1 p-4 flex items-center"><section class="' + SURF + ' border ' + LINE + ' rounded-lg p-6 sm:p-8 shadow-md flex flex-col items-center text-center gap-5 w-full"><div class="flex w-full items-center justify-between">' + U.logo('h-9') + U.temaBtn() + '</div><div class="w-16 h-16 rounded-full ' + OK + ' flex items-center justify-center">' + icon('task_alt', 'text-headline-lg') + '</div>' +
       '<h1 class="font-headline text-headline-md ' + HEAD + ' text-balance">Terima Kasih Telah Mengikuti Interview</h1><p class="font-body text-body-lg">Data dan jawaban Anda telah berhasil terkirim ke Tim HRD PT. Agri Wangi Sentosa.</p>' +
       '<div class="w-full p-4 rounded-md ' + LOW + ' border ' + LINE + ' flex flex-col gap-2 text-left"><div class="flex justify-between gap-2"><span class="font-label text-label-md ' + MUTED + '">Nomor Kandidat</span><span class="font-mono text-mono-md">' + E(K.noKandidat) + '</span></div><div class="flex justify-between gap-2"><span class="font-label text-label-md ' + MUTED + '">Status Sesi</span><span class="font-label text-label-md text-forest-green dark:text-dark-primary">Terkunci</span></div></div>' +
-      '<p class="font-body text-body-md ' + MUTED + '">Anda dapat menutup halaman ini. Tim HRD akan menghubungi Anda untuk tahap selanjutnya.</p></section></main>');
+      kotakJadwal(jadwal) + '<p class="font-body text-body-md ' + MUTED + '">' + (jadwal ? 'Bila slot belum cocok atau habis, Tim HRD akan menghubungi Anda.' : 'Anda dapat menutup halaman ini. Tim HRD akan menghubungi Anda untuk tahap selanjutnya.') + '</p></section></main>');
   }
 
   const AKSI = {
@@ -320,7 +331,7 @@
     keSoal: (t, arg) => { soalNo = K.soal.findIndex(s => s.nomor === Number(arg)) + 1; ruang(); },
     ttd: tandaTangan, tutupTtd: () => document.getElementById('modalTtd').remove(),
     hapusTtd: () => { const c = document.getElementById('kanvasTtd'), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); ttdFoto = null; goresan = 0; },
-    kirim
+    kirim, mintaJadwal, salinJadwal: (t, url) => U.salin(url)
   };
   akar.addEventListener('click', e => {
     const t = e.target.closest('[data-act]');

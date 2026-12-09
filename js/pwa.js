@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — pemasangan aplikasi (PWA): service worker, tombol pasang, panduan iOS & peramban dalam aplikasi */
+/* Interview Kandidat v2.0 — pemasangan aplikasi (PWA): service worker, tombol pasang, panduan iOS & peramban dalam aplikasi */
 (function () {
   let tawaran = null;
   const ua = navigator.userAgent;

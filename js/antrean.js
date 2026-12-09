@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — antrean unggah kandidat: tersimpan di perangkat (IndexedDB), satu permintaan berjalan,
+/* Interview Kandidat v2.0 — antrean unggah kandidat: tersimpan di perangkat (IndexedDB), satu permintaan berjalan,
    prioritas jawaban > kejadian > audio > snapshot, jeda acak 0-4,5 detik, coba ulang 2/4/8/16/30 detik. */
 (function () {
   const PRIO = { jawaban: 1, kejadian: 2, audio: 3, snapshot: 4 };

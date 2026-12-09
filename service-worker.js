@@ -1,8 +1,8 @@
-/* Interview Kandidat v1.4 — service worker: jaringan lebih dulu, cadangan dari cache saat sinyal putus.
+/* Interview Kandidat v2.0 — service worker: jaringan lebih dulu, cadangan dari cache saat sinyal putus.
    Naikkan VERSI setiap kali berkas frontend berubah. Panggilan API (Apps Script) tidak pernah disimpan. */
-const VERSI = 'interview-kandidat-v1.4';
+const VERSI = 'interview-kandidat-v2.0';
 const ASET = ['/', '/app', '/css/app.css', '/css/cetak.css', '/js/tema.js', '/js/config.js', '/js/api.js', '/js/ui.js', '/js/pwa.js', '/js/xlsx.js', '/js/antrean.js', '/js/proctor.js',
-  '/js/pages/beranda.js', '/js/pages/app.js', '/js/pages/dashboard.js', '/js/pages/kandidat.js', '/js/pages/pindai.js', '/js/pages/nilai.js', '/js/pages/dokumen.js', '/js/pages/lain.js', '/js/pages/wawancara.js', '/js/pages/tes.js',
+  '/js/pages/beranda.js', '/js/pages/karir.js', '/js/pages/lamar.js', '/js/pages/jadwal.js', '/js/pages/lowongan.js', '/js/pages/app.js', '/js/pages/dashboard.js', '/js/pages/kandidat.js', '/js/pages/pindai.js', '/js/pages/nilai.js', '/js/pages/dokumen.js', '/js/pages/lain.js', '/js/pages/wawancara.js', '/js/pages/tes.js',
   '/assets/logo.png', '/assets/logo.webp', '/assets/icon-192.png', '/manifest.json'];
 
 /* Cloudflare mengalihkan /app.html -> /app; respons hasil pengalihan dibungkus ulang agar boleh dipakai navigasi */

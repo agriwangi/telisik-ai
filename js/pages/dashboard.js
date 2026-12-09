@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
+/* Interview Kandidat v2.0 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
 (function () {
   const { E, btn, badge, badgeRek, badgeStatus, card, field, input, select, table, bar, pct, icon, CARD, LINE, HEAD, MUTED } = U;
   const STATUS = ['Pending', 'Disetujui', 'Cadangan', 'Ditolak'];
@@ -67,7 +67,7 @@
   Halaman.keputusan = async k => {
     const rows = (await api('dashboard.ringkasan')).baris.filter(r => r.total !== null || r.gugur);
     if (!k.hidup()) return;
-    k.kepala('Keputusan Manajemen', 'Hanya Manajemen yang dapat mengubah status. Bawaan: Pending.', btn('Berita Acara', { jenis: 'accent', ic: 'description', href: '#/dokumen' }));
+    k.kepala('Keputusan Manajemen', 'Hanya peran dengan izin Persetujuan Keputusan yang dapat mengubah status. Bawaan: Pending.', btn('Berita Acara', { jenis: 'accent', ic: 'description', href: '#/dokumen' }));
     if (!rows.length) return k.tampil(U.keadaan('Belum ada yang perlu diputuskan', 'inbox', 'Kandidat muncul di sini setelah dinilai.', '', true));
     k.tampil('<div id="saring" class="' + CARD + ' p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">' + field('Bidang', select('bidang', [['', 'Semua bidang']].concat(Aplikasi.awal.bidang.map(b => [b.id, b.nama])))) + field('Status', select('status', [['', 'Semua']].concat(STATUS.map(s => [s, s])), 'Pending')) + '</div><div id="kartu" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4"></div>');
     const pilihan = {}, alasan = {};

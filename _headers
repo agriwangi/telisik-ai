@@ -11,3 +11,8 @@
 /tes*
   X-Robots-Tag: noindex
   Referrer-Policy: no-referrer
+/lamar*
+  X-Robots-Tag: noindex
+/jadwal*
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer

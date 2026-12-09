@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — arsip & riwayat, pengaturan */
+/* Interview Kandidat v2.0 — arsip & riwayat, pengaturan (tab per izin, Hak Akses RBAC, Master Posisi) */
 (function () {
   const { E, btn, badge, badgeRek, badgeStatus, card, field, input, area, select, table, alert, bar, pct, ukuran, tgl, MUTED, LINE, OK, WARN, NETRAL } = U;
 
@@ -7,10 +7,10 @@
   Halaman.arsip = async k => {
     const [dash, jt, log] = await Promise.all([api('dashboard.ringkasan'), api('berkas.jatuhTempo'), api('riwayat.daftar')]);
     if (!k.hidup()) return;
-    const admin = Aplikasi.awal.user.role === 'Admin';
+    const admin = Aplikasi.bisa('sistem');
     k.kepala('Arsip & Riwayat', 'Hasil, berkas, dan catatan aktivitas.', btn('Ekspor Excel', { ic: 'download', act: 'excel' }));
     const hasil = card(field('Cari nomor kandidat', input('cari', '', 'search', 'id="cariArsip"')) + '<div id="tabelArsip"></div>', 'Arsip Hasil Kandidat');
-    const berkas = card((jt.daftar.length ? alert(jt.daftar.length + ' kandidat memiliki berkas yang melewati masa simpan. Tinjau, lalu Admin menghapus dengan konfirmasi. Tidak ada penghapusan otomatis.') : alert('Tidak ada berkas yang jatuh tempo.', OK, 'check_circle')) +
+    const berkas = card((jt.daftar.length ? alert(jt.daftar.length + ' kandidat memiliki berkas yang melewati masa simpan. Tinjau, lalu Super Admin menghapus dengan konfirmasi. Tidak ada penghapusan otomatis.') : alert('Tidak ada berkas yang jatuh tempo.', OK, 'check_circle')) +
       table(['Nomor', 'Jenis', 'Jumlah', 'Ukuran', 'Jatuh tempo'], jt.daftar.map(x => [E(x.noKandidat), E(x.jenis.join(', ')), x.jumlah, ukuran(x.ukuran), tgl(x.hapusSetelah)]), 'Daftar kosong.') +
       '<p class="font-body text-body-md ' + MUTED + '">Berkas aplikasi: ' + ukuran(jt.ukuranAplikasi) + '</p>' + barDrive(jt) +
       (admin ? '<div class="flex justify-end">' + btn('Tinjau &amp; Hapus Berkas Jatuh Tempo', { ic: 'delete', act: 'hapus', mati: !jt.daftar.length }) + '</div>' : ''), 'Berkas & Retensi');
@@ -37,10 +37,11 @@
   };
 
   Halaman.pengaturan = async (k, tabAwal) => {
-    let [p, akun, jt] = await Promise.all([api('pengaturan.ambil'), api('user.daftar'), api('berkas.jatuhTempo')]);
+    const bisa = Aplikasi.bisa, bolehAkun = bisa('pengaturan.user'), bolehNilai = bisa('pengaturan.bobot'), bolehTtd = bisa('pengaturan.pejabat'), bolehPosisi = bisa('pengaturan.posisi'), bolehSistem = bisa('sistem');
+    let [p, akun, jt] = await Promise.all([api('pengaturan.ambil'), bolehAkun ? api('user.daftar') : Promise.resolve([]), bolehSistem ? api('berkas.jatuhTempo') : Promise.resolve(null)]);
     if (!k.hidup()) return;
-    k.kepala('Pengaturan Sistem', 'Hanya Admin. Setiap perubahan dicatat.');
-    let logo = p.set.kop.logo || '', tabAktif = tabAwal || 'akun';
+    k.kepala('Pengaturan Sistem', 'Tab yang tampil mengikuti izin peran Anda. Setiap perubahan dicatat.');
+    let logo = p.set.kop.logo || '', tabAktif = tabAwal || '';
     const saya = ((Sesi.baca() || {}).user || {}).email || '';   // akun sendiri: tombol Hapus nonaktif (server juga menolak)
     const simpanBtn = a => '<div class="flex justify-end">' + btn('Simpan Pengaturan', { jenis: 'primary', ic: 'save', act: a }) + '</div>';
     function gambar() {
@@ -58,17 +59,64 @@
         '<div class="flex flex-col gap-3"><p class="font-label text-label-lg">Disetujui oleh — daftar Manager Divisi</p><div id="daftarMd" class="flex flex-col gap-3"></div><div>' + btn('Tambah Manager Divisi', { ic: 'person_add', act: 'tambahMd' }) + '</div></div></div>' +
         alert('Blok 3 kolom Laporan Final: Dibuat oleh (jabatan di atas) · Diperiksa oleh · Disetujui oleh (Manager Divisi). Blok 2 kolom Berita Acara: HRD Estate · HRD Manager. Nama yang diisi tercetak di bawah ruang tanda tangan sebagai ( Nama ); nama kosong tercetak (....................). Manager Divisi dipilih otomatis sesuai bidang kandidat dan bisa diganti saat mencetak.', NETRAL, 'info') + simpanBtn('simpanPejabat'), 'Pejabat Penanda Tangan');
       const st = p.status;
-      const paneSys = card(table(['Komponen', 'Status'], [['Kunci Gemini (Script Properties)', badge(st.gemini ? 'Tersimpan' : 'Belum diisi', st.gemini ? OK : WARN)], ['Google Client ID (Script Properties)', badge(st.clientId ? 'Tersimpan' : 'Belum diisi', st.clientId ? OK : WARN)], ['Alamat frontend (FRONTEND_URL)', '<span class="break-all">' + E(st.frontendUrl || 'Belum diisi') + '</span>'], ['Model AI (GEMINI_MODEL)', '<span class="break-all">' + E(st.model) + '</span>']]) + alert('Data kandidat asli hanya boleh diproses dengan Gemini berbayar (penagihan aktif).', WARN) + barDrive(jt) + '<p class="font-body text-body-md ' + MUTED + '">Kunci rahasia tidak diisi dan tidak ditampilkan di aplikasi ini.</p>', 'Status Sistem & Penyimpanan');
-      k.tampil(U.tabs('set', [['akun', 'Akun', paneAkun], ['nilai', 'Bobot & Batas', paneNilai], ['tes', 'Tes & Tata Tertib', paneTes], ['kop', 'Kop Surat', paneKop], ['ttd', 'Penanda Tangan', panePejabat], ['sys', 'Sistem', paneSys]], tabAktif));
-      gambarMd();
-      const jumlah = () => { const f = U.form(document.getElementById('fNilai')), t = Number(f.k3) + Number(f.teknis) + Number(f.sikap); document.getElementById('jumlah').textContent = 'Total bobot: ' + t + '%' + (t === 100 ? '' : ' — harus tepat 100% sebelum disimpan'); };
-      document.getElementById('fNilai').addEventListener('input', jumlah); jumlah();
-      const jumlahG = () => { const f = U.form(document.getElementById('fGabung')), t = Number(f.online) + Number(f.offline); document.getElementById('jumlahGabung').textContent = 'Total: ' + t + '%' + (t === 100 ? '' : ' — harus tepat 100% sebelum disimpan'); };
-      document.getElementById('fGabung').addEventListener('input', jumlahG); jumlahG();
-      document.getElementById('fLogo').addEventListener('change', async e => {
+      const paneSys = !bolehSistem || !st ? '' : card(table(['Komponen', 'Status'], [['Kunci Gemini (Script Properties)', badge(st.gemini ? 'Tersimpan' : 'Belum diisi', st.gemini ? OK : WARN)], ['Google Client ID (Script Properties)', badge(st.clientId ? 'Tersimpan' : 'Belum diisi', st.clientId ? OK : WARN)], ['Alamat frontend (FRONTEND_URL)', '<span class="break-all">' + E(st.frontendUrl || 'Belum diisi') + '</span>'], ['Model AI (GEMINI_MODEL)', '<span class="break-all">' + E(st.model) + '</span>']]) + alert('Data kandidat asli hanya boleh diproses dengan Gemini berbayar (penagihan aktif).', WARN) + barDrive(jt) + '<p class="font-body text-body-md ' + MUTED + '">Kunci rahasia tidak diisi dan tidak ditampilkan di aplikasi ini.</p>', 'Status Sistem & Penyimpanan');
+      const item = [];
+      if (bolehAkun) item.push(['akun', 'Akun', paneAkun]);
+      if (bolehSistem) item.push(['hak', 'Hak Akses', paneHak()]);
+      if (bolehPosisi) item.push(['posisi', 'Master Posisi', panePosisi()]);
+      if (bolehNilai) item.push(['nilai', 'Bobot & Batas', paneNilai], ['tes', 'Tes & Tata Tertib', paneTes], ['kop', 'Kop Surat', paneKop]);
+      if (bolehTtd) item.push(['ttd', 'Penanda Tangan', panePejabat]);
+      if (bolehSistem) item.push(['sys', 'Sistem', paneSys]);
+      if (!item.length) return k.tampil(U.keadaan('Tidak ada pengaturan untuk peran Anda', 'block', 'Hubungi Super Admin bila perlu akses.', ''));
+      if (!item.some(x => x[0] === tabAktif)) tabAktif = item[0][0];
+      k.tampil(U.tabs('set', item, tabAktif));
+      gambarMd(); gambarPosisi();
+      const fN = document.getElementById('fNilai');
+      if (fN) {
+        const jumlah = () => { const f = U.form(fN), t = Number(f.k3) + Number(f.teknis) + Number(f.sikap); document.getElementById('jumlah').textContent = 'Total bobot: ' + t + '%' + (t === 100 ? '' : ' — harus tepat 100% sebelum disimpan'); };
+        fN.addEventListener('input', jumlah); jumlah();
+        const jumlahG = () => { const f = U.form(document.getElementById('fGabung')), t = Number(f.online) + Number(f.offline); document.getElementById('jumlahGabung').textContent = 'Total: ' + t + '%' + (t === 100 ? '' : ' — harus tepat 100% sebelum disimpan'); };
+        document.getElementById('fGabung').addEventListener('input', jumlahG); jumlahG();
+      }
+      const fL = document.getElementById('fLogo');
+      if (fL) fL.addEventListener('change', async e => {
         const f = e.target.files[0]; if (!f) return;
         try { logo = await U.kompres(f, 360, 30000, 'image/png'); if (logo.length >= 45000) logo = await U.kompres(f, 240, 30000, 'image/jpeg'); document.getElementById('pratinjauLogo').src = logo; } catch (x) { U.toast(x.message, true); }
       });
+    }
+    /* v2.0: matriks hak akses per peran (hanya Super Admin asli; Super Admin selalu memegang semua izin) */
+    function paneHak() {
+      const peran = Aplikasi.awal.peranDaftar.slice(1), hak = p.set.hakAkses || {}, izin = Aplikasi.awal.izinDaftar;
+      const grup = Array.from(new Set(izin.map(x => x.grup)));
+      return alert('Centang izin untuk tiap peran. <strong>Super Admin</strong> selalu memegang semua izin dan dapat mensimulasikan peran lain dari menu samping (Lihat sebagai). Perubahan berlaku pada panggilan berikutnya setiap pengguna; server selalu memeriksa ulang izin di setiap aksi.', NETRAL, 'admin_panel_settings') +
+        '<div id="fHak" class="flex flex-col gap-4 lg:[&_table]:table-fixed lg:[&_th:first-child]:w-[26%]">' + grup.map(g => card(table(['Izin', 'Super Admin'].concat(peran), izin.filter(x => x.grup === g).map(x => ['<span class="font-label text-label-md">' + E(x.label) + '</span><span class="block font-mono text-mono-sm ' + MUTED + '">' + E(x.kunci) + '</span>', '<input type="checkbox" checked disabled aria-label="Super Admin: ' + E(x.label) + '" class="w-5 h-5 rounded text-forest-green">'].concat(peran.map(r => '<label class="inline-flex items-center min-h-[44px] min-w-[44px]"><input type="checkbox" data-hak="' + E(r) + '|' + E(x.kunci) + '"' + ((hak[r] || []).indexOf(x.kunci) >= 0 ? ' checked' : '') + ' aria-label="' + E(r) + ': ' + E(x.label) + '" class="w-5 h-5 rounded text-forest-green"></label>')))), g)).join('') + '</div>' + simpanBtn('simpanHak');
+    }
+    /* v2.0: master posisi (dropdown di lowongan & impor). Posisi Worker otomatis memakai bank soal Worker (bahasa sederhana). */
+    const LEVEL = ['Operasional', 'Pengawas & Teknis', 'Staff & Manajemen'];
+    let pos = null;
+    const opsiBidangPos = () => [['', 'Dipilih saat kandidat dibuat']].concat(Aplikasi.awal.bidang.filter(b => b.aktif || b.id === Aplikasi.awal.bidangWorker).map(b => [b.id, b.nama]));
+    function panePosisi() {
+      return alert('Posisi dipakai sebagai dropdown di Lowongan, Lamaran, dan Impor Excel. Centang <strong>Worker</strong> untuk posisi level pekerja: bidang soal otomatis Worker (Umum) — soal online & offline berbahasa sederhana: K3/APD, kesiapan fisik & shift, disiplin & kejujuran, patuh mandor/SOP, kerja sama tim.', NETRAL, 'badge') +
+        card('<div id="daftarPos" class="flex flex-col gap-3"></div><div class="flex flex-wrap justify-between gap-2">' + btn('Tambah Posisi', { ic: 'add', act: 'tambahPos' }) + btn('Simpan Master Posisi', { jenis: 'primary', ic: 'save', act: 'simpanPos' }) + '</div>', 'Master Posisi (' + (p.set.posisi || []).length + ')');
+    }
+    const bacaPos = () => Array.from(document.querySelectorAll('#daftarPos [data-pos]')).map(el => ({ id: el.dataset.pos, nama: el.querySelector('[data-f=nama]').value.trim(), level: el.querySelector('[data-f=level]').value, worker: el.querySelector('[data-f=worker]').checked, idBidang: el.querySelector('[data-f=bidang]').value }));
+    function gambarPosisi() {
+      const el = document.getElementById('daftarPos');
+      if (!el) return;
+      if (!pos) pos = JSON.parse(JSON.stringify(p.set.posisi || []));
+      el.innerHTML = LEVEL.map(lv => {
+        const isi = pos.map((x, i) => [x, i]).filter(([x]) => x.level === lv);
+        return '<div class="flex flex-col gap-2"><p class="font-label text-label-lg">' + E(lv) + ' (' + isi.length + ')</p>' + (isi.length ? isi.map(([x, i]) => '<div data-pos="' + E(x.id) + '" class="p-3 rounded border ' + LINE + ' grid grid-cols-1 sm:grid-cols-12 gap-3 items-end min-w-0">' +
+          '<div class="sm:col-span-4">' + field('Nama posisi', input('pos_nama_' + i, x.nama, 'text', 'data-f="nama" maxlength="80"')) + '</div><div class="sm:col-span-3">' + field('Level', select('pos_level_' + i, LEVEL, x.level, 'data-f="level"')) + '</div>' +
+          '<div class="sm:col-span-3">' + field('Bidang soal', select('pos_bidang_' + i, opsiBidangPos(), x.worker ? Aplikasi.awal.bidangWorker : x.idBidang, 'data-f="bidang"' + (x.worker ? ' disabled' : ''))) + '</div>' +
+          '<label class="sm:col-span-1 inline-flex items-center gap-2 min-h-[44px] font-label text-label-md"><input type="checkbox" data-f="worker"' + (x.worker ? ' checked' : '') + ' class="w-5 h-5 rounded text-forest-green">Worker</label>' +
+          '<div class="sm:col-span-1">' + btn('', { ic: 'delete', act: 'hapusPos', arg: x.id, label: 'Hapus posisi ' + x.nama, mati: pos.length <= 1 }) + '</div></div>').join('') : '<p class="font-body text-body-md ' + MUTED + '">Belum ada posisi pada level ini.</p>') + '</div>';
+      }).join('');
+      el.onchange = e => {
+        const w = e.target.closest('[data-f=worker]'), lv = e.target.closest('[data-f=level]');
+        if (w) { const sel = w.closest('[data-pos]').querySelector('[data-f=bidang]'); sel.disabled = w.checked; if (w.checked) sel.value = Aplikasi.awal.bidangWorker; }
+        if (lv) { pos = bacaPos(); gambarPosisi(); }
+      };
     }
     /* v1.4: daftar Manager Divisi (bisa ditambah/diubah/dihapus); satu bidang hanya untuk satu divisi */
     let md = null;
@@ -84,11 +132,12 @@
         '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' + field('Divisi / departemen', input('md_divisi_' + i, m.divisi, 'text', 'data-f="divisi" maxlength="60"')) + field('Jabatan', input('md_jabatan_' + i, m.jabatan, 'text', 'data-f="jabatan" maxlength="80"')) + field('Nama lengkap pejabat', input('md_nama_' + i, m.nama, 'text', 'data-f="nama" maxlength="100" placeholder="Kosongkan untuk (....................)"')) + '</div>' +
         '<fieldset class="flex flex-col gap-1.5 min-w-0"><legend class="font-label text-label-md">Bidang kandidat yang otomatis memakai pejabat ini</legend><div class="flex flex-wrap gap-x-4 gap-y-1">' + Aplikasi.awal.bidang.map(b => '<label class="inline-flex items-center gap-2 min-h-[44px] font-body text-body-md"><input type="checkbox" data-bidang="' + E(b.id) + '"' + (m.bidang.indexOf(b.id) >= 0 ? ' checked' : '') + ' class="w-5 h-5 rounded text-forest-green">' + E(b.pendek || b.nama) + '</label>').join('') + '</div></fieldset></div>').join('');
     }
-    const simpan = (t, tabNama, data) => U.jalan(t, async () => { const r = await api('pengaturan.simpan', data); p.set = r.set; md = null; await Aplikasi.segarkanAwal(); tabAktif = tabNama; gambar(); }, 'Pengaturan disimpan.');
+    const simpan = (t, tabNama, data) => U.jalan(t, async () => { const r = await api('pengaturan.simpan', data); p.set = r.set; md = null; pos = null; await Aplikasi.segarkanAwal(); tabAktif = tabNama; gambar(); }, 'Pengaturan disimpan.');
     Object.assign(k.aksi, {
       akun: async (t, email) => {
-        const u = akun.find(x => x.email === email) || { email: '', nama: '', role: 'HRD', aktif: true };
-        const r = await U.dialog(email ? 'Ubah Akun' : 'Tambah Akun', field('Email Google', input('email', u.email, 'email', email ? 'readonly' : '')) + field('Nama', input('nama', u.nama)) + field('Peran', select('role', ['Admin', 'HRD', 'Manajemen'], u.role)) + field('Status', select('aktif', [['ya', 'Aktif'], ['tidak', 'Nonaktif']], u.aktif ? 'ya' : 'tidak')), 'Simpan');
+        const u = akun.find(x => x.email === email) || { email: '', nama: '', role: 'HRD Estate', aktif: true };
+        const peran = Aplikasi.awal.peranDaftar.filter(x => x !== 'Super Admin' || bolehSistem || u.role === 'Super Admin');
+        const r = await U.dialog(email ? 'Ubah Akun' : 'Tambah Akun', field('Email Google', input('email', u.email, 'email', email ? 'readonly' : '')) + field('Nama', input('nama', u.nama)) + field('Peran', select('role', peran, u.role), bolehSistem ? 'Izin tiap peran diatur di tab Hak Akses.' : 'Hanya Super Admin yang dapat memberi atau mengubah peran Super Admin.') + field('Status', select('aktif', [['ya', 'Aktif'], ['tidak', 'Nonaktif']], u.aktif ? 'ya' : 'tidak')), 'Simpan');
         if (r) await U.jalan(t, async () => { await api('user.simpan', { email: r.email, nama: r.nama, role: r.role, aktif: r.aktif === 'ya' }); akun = await api('user.daftar'); tabAktif = 'akun'; gambar(); }, 'Akun disimpan.');
       },
       hapusAkun: async (t, email) => {
@@ -111,6 +160,21 @@
         const dobel = daftar.flatMap(m => m.bidang).filter((b, i, a) => a.indexOf(b) !== i);
         if (dobel.length) return U.toast('Bidang ' + Aplikasi.namaBidang(dobel[0]) + ' dipilih di lebih dari satu divisi.', true);
         simpan(t, 'ttd', { pejabat: { hrdEstate: { jabatan: f.estateJabatan, nama: f.estateNama }, hrdManager: { jabatan: f.managerJabatan, nama: f.managerNama }, managerDivisi: daftar } });
+      },
+      simpanHak: t => {
+        const hak = {};
+        Aplikasi.awal.peranDaftar.slice(1).forEach(x => { hak[x] = []; });
+        document.querySelectorAll('#fHak [data-hak]').forEach(c => { if (c.checked) { const [r, kunci] = c.dataset.hak.split('|'); hak[r].push(kunci); } });
+        simpan(t, 'hak', { hakAkses: hak });
+      },
+      tambahPos: () => { pos = bacaPos(); pos.push({ id: 'ps-baru-' + Date.now().toString(36), nama: '', level: 'Operasional', worker: false, idBidang: '' }); gambarPosisi(); const x = document.querySelectorAll('#daftarPos [data-f=nama]'); const kosong = Array.from(x).find(i => !i.value); if (kosong) kosong.focus(); },
+      hapusPos: (t, id) => { pos = bacaPos().filter(x => x.id !== id); gambarPosisi(); },
+      simpanPos: t => {
+        const daftar = bacaPos(), kosong = daftar.findIndex(x => !x.nama);
+        if (kosong >= 0) return U.toast('Nama posisi ke-' + (kosong + 1) + ' masih kosong.', true);
+        const dobel = daftar.map(x => x.nama.toLowerCase()).find((n, i, a) => a.indexOf(n) !== i);
+        if (dobel) return U.toast('Posisi "' + dobel + '" tercantum lebih dari sekali.', true);
+        simpan(t, 'posisi', { posisi: daftar.map(x => ({ id: /^ps-[a-z0-9-]{1,40}$/.test(x.id) ? x.id : '', nama: x.nama, level: x.level, worker: x.worker, idBidang: x.worker ? Aplikasi.awal.bidangWorker : x.idBidang })) });
       },
       logoBawaan: () => { logo = ''; document.getElementById('pratinjauLogo').src = 'assets/logo.png'; U.toast('Tekan Simpan untuk menerapkan.'); }
     });

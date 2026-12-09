@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — dokumen A4 (garis tanda tangan dihilangkan, ruangnya tetap; nama pejabat dari Pengaturan) (cetak / simpan sebagai PDF lewat dialog cetak peramban) */
+/* Interview Kandidat v2.0 — dokumen A4 (garis tanda tangan dihilangkan, ruangnya tetap; nama pejabat dari Pengaturan) (cetak / simpan sebagai PDF lewat dialog cetak peramban) */
 (function () {
   const { E, btn, field, select, alert, pct, CARD, NETRAL } = U;
   const ket = v => v === null ? '–' : v >= .8 ? 'Kuat' : v >= .6 ? 'Cukup' : 'Perlu pembinaan';
@@ -76,15 +76,15 @@
   }
 
   Halaman.dokumen = async (k, argAwal) => {
-    const peran = Aplikasi.awal.user.role, kunciBoleh = peran !== 'Manajemen';
+    const kunciBoleh = Aplikasi.bisa(['pengaturan.bankSoal', 'nilai.online']), lembarWBoleh = Aplikasi.bisa(['nilai.offline', 'pengaturan.bankSoal']);
     /* rute: #/dokumen/<no> (laporan individu), #/dokumen/final:<no>, #/dokumen/lembarW:<idBidang> */
     const m = /^(final|lembarW):(.*)$/.exec(argAwal || ''), noAwal = m ? (m[1] === 'final' ? m[2] : '') : argAwal;
     const [kandidat, dash] = [await api('kandidat.daftar'), (await api('dashboard.ringkasan')).baris];
     if (!k.hidup()) return;
-    const JENIS = [['soal', '1. Lembar Soal']].concat(kunciBoleh ? [['panduan', '2. Panduan Penilai']] : [], [['individu', '3. Laporan Individu'], ['ringkas', '4. Peringkat per Bidang'], ['rekap', '5. Rekap Lengkap'], ['berita', '6. Berita Acara'], ['final', '7. Laporan Final']], kunciBoleh ? [['lembarW', '8. Lembar Interview Offline']] : []);
+    const JENIS = [['soal', '1. Lembar Soal']].concat(kunciBoleh ? [['panduan', '2. Panduan Penilai']] : [], [['individu', '3. Laporan Individu'], ['ringkas', '4. Peringkat per Bidang'], ['rekap', '5. Rekap Lengkap'], ['berita', '6. Berita Acara'], ['final', '7. Laporan Final']], lembarWBoleh ? [['lembarW', '8. Lembar Interview Offline']] : []);
     let mdPilih = '';   /* id Manager Divisi yang dipilih untuk Laporan Final; kosong = otomatis sesuai bidang kandidat */
     let jenis = m ? m[1] : noAwal ? 'individu' : 'soal', idBidang = m && m[1] === 'lembarW' && m[2] ? m[2] : (Aplikasi.awal.bidang[0] || {}).id, no = noAwal || '', pakaiKop = true;
-    if (jenis === 'lembarW' && !kunciBoleh) jenis = 'soal';
+    if (jenis === 'lembarW' && !lembarWBoleh) jenis = 'soal';
     k.kepala('Dokumen Cetak A4', 'Pilih dokumen, lalu cetak atau simpan sebagai PDF.');
     document.getElementById('samping').innerHTML = '<label class="inline-flex items-center gap-2 min-h-[44px] font-label text-label-lg"><input id="pakaiKop" type="checkbox" checked class="w-5 h-5 rounded text-forest-green">Kop surat</label>' + btn('Cetak / Simpan PDF', { jenis: 'accent', ic: 'print', act: 'cetak' }) + btn('Ekspor Excel', { ic: 'download', act: 'excel' });
     k.tampil('<div id="pilihan" class="no-print flex flex-col gap-3"></div><div id="dokumen" class="flex flex-col gap-5 min-w-0"></div>');

@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
+/* Interview Kandidat v2.0 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, area, table, alert, icon, pct, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
   const aspek = n => n <= 2 ? 'K3' : n >= 9 ? 'Sikap' : 'Teknis';
@@ -24,7 +24,7 @@
     if (!no) { k.tampil(pemilih(daftar, '', 'penilaian') + U.keadaan('Pilih kandidat', 'fact_check', 'Pilih nomor kandidat di atas.', '', true)); return pasangPemilih(); }
     let d = await api('kandidat.detail', { noKandidat: no });
     if (!k.hidup()) return;
-    const ubah = Aplikasi.bisaUbah();
+    const ubah = Aplikasi.bisa('nilai.online');
     let nilai, catatan;
     const mulaiDari = () => {
       const p = d.penilaian;
@@ -130,9 +130,9 @@
     let d = await api('integritas.daftar', { noKandidat: no });
     if (!k.hidup()) return;
     function gambar() {
-      const r = d.ringkas, ubah = Aplikasi.bisaUbah(), manajemen = Aplikasi.awal.user.role === 'Manajemen';
+      const r = d.ringkas, ubah = Aplikasi.bisa(['nilai.online', 'kandidat.kelola']), manajemen = !ubah;
       const kp = '<section class="grid grid-cols-2 xl:grid-cols-4 gap-3">' + kpiKartu('Pindah aplikasi/tab', r.pindah, 'total ' + r.detikPindah + ' detik', 'tab') + kpiKartu('Keluar layar penuh', r.layarPenuh, r.tanpaLayarPenuh ? 'perangkat tidak mendukung' : 'kali', 'fullscreen_exit') + kpiKartu('Pindah perangkat', r.perangkat, 'kali', 'devices') + kpiKartu('Snapshot', r.snapshot, 'foto tersimpan', 'photo_camera') + '</section>';
-      const rinci = manajemen ? alert('Manajemen melihat ringkasan saja.', NETRAL, 'info') :
+      const rinci = manajemen ? alert('Peran Anda melihat ringkasan saja.', NETRAL, 'info') :
         card(table(['Waktu', 'Kejadian', 'Lama', 'Soal'], d.kejadian.map(x => [U.tgl(x.waktu), E(LABEL[x.jenis] || x.jenis), x.detik ? x.detik + ' dtk' : '–', x.soal || '–']), 'Tidak ada kejadian tercatat.'), 'Urutan Kejadian') +
         card(d.snapshot.length ? '<div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-3">' + d.snapshot.map((s, i) => '<button type="button" data-act="foto" data-arg="' + E(s.id) + '" aria-label="Lihat snapshot ' + (i + 1) + '" class="' + LOW + ' rounded border ' + LINE + ' aspect-[4/3] flex flex-col items-center justify-center gap-1 overflow-hidden">' + icon('person', 'text-headline-lg') + '<span class="font-mono text-mono-sm">' + new Date(s.waktu).toLocaleTimeString('id-ID') + '</span></button>').join('') + '</div>' : '<p class="font-body text-body-md ' + MUTED + '">Belum ada snapshot.</p>', 'Snapshot Kamera (ketuk untuk melihat)');
       const tinjau = card(d.catatan.map(c => '<p class="font-body text-body-md"><strong>' + E(c.oleh) + '</strong> · ' + U.tgl(c.waktu) + '<br>' + E(c.teks) + '</p>').join('') + (ubah ? field('Catatan peninjau', area('teks', '', 3, 'id="catatanTinjau" maxlength="400"')) + '<div class="flex justify-end">' + btn('Simpan Catatan', { jenis: 'primary', ic: 'save', act: 'simpan' }) + '</div>' : ''), 'Tinjauan HRD');

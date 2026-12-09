@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.4 — Interview Offline (tatap muka): lembar penilaian per butir, rekap otomatis, nilai akhir akumulatif 2 tahap.
+/* Interview Kandidat v2.0 — Interview Offline (tatap muka): jawaban kandidat per butir, saran skor AI (ditinjau pewawancara), rekap otomatis, nilai akhir akumulatif 2 tahap.
    Angka di layar hanya pratinjau; skor resmi dihitung server dengan aturan yang sama. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, input, area, alert, pct, icon, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
@@ -65,9 +65,10 @@
     }
     let d = await api('wawancara.ambil', { noKandidat: no });
     if (!k.hidup()) return;
-    const ubah = Aplikasi.bisaUbah(), set = Aplikasi.awal.set;
-    let nilai, catatanButir, kesimpulan, sorot = false;
-    const mulai = () => { nilai = Object.assign({}, d.nilai); catatanButir = Object.assign({}, d.catatanButir); kesimpulan = d.kesimpulan || ''; };
+    const ubah = Aplikasi.bisa('nilai.offline'), set = Aplikasi.awal.set;
+    let nilai, catatanButir, kesimpulan, jawaban, sorot = false;
+    /* v2.0: jawaban yang sudah diketik tidak pernah dibuang — saat AI sibuk/gagal, teks tetap di layar dan sudah tersimpan di server */
+    const mulai = () => { nilai = Object.assign({}, d.nilai); catatanButir = Object.assign({}, d.catatanButir); kesimpulan = d.kesimpulan || ''; jawaban = Object.assign({}, d.jawabanButir || {}, jawaban || {}); };
     mulai();
     const bobotTotal = () => d.soal.reduce((a, s) => a + s.bobot, 0);
 
@@ -87,6 +88,15 @@
         '<div class="p-3 rounded ' + warna({ gugur: a.gugur, nilai: a.nilai }) + ' flex flex-col"><span id="akhirW" class="font-headline text-title-lg tabular-nums">' + pct(a.nilai, 2) + '</span><span class="font-label text-label-md">' + a.rekomendasi + '</span><span id="tahapW" class="font-body text-body-md">' + E(a.tahap.ket) + '</span></div>' +
         (d.akhir.beku ? alert('Kandidat sudah diputuskan. Nilai akhir resmi dibekukan saat keputusan; mengubah nilai mengembalikan status ke Pending.', NETRAL, 'lock') : '') + '</div>';
     }
+    /* saran AI per butir: skor + alasan singkat; tanda bila pewawancara menyesuaikan */
+    function infoAi(s) {
+      const a = (d.aiButir || {})[s.idSoal], v = nilai[s.idSoal];
+      const tombol = ubah ? btn('Nilai Otomatis dengan AI', { ic: 'auto_awesome', act: 'aiSatu', arg: s.idSoal, mati: !d.aiAktif, label: d.aiAktif ? 'Nilai otomatis butir ini dengan AI' : 'Kunci AI belum diisi di Script Properties' }) : '';
+      if (!a) return tombol ? '<div class="flex flex-wrap items-center gap-2">' + tombol + '<span class="font-body text-body-md ' + MUTED + '">' + (d.aiAktif ? 'AI memberi saran skor 1–' + s.skalaMaks + ' + alasan; Anda yang memutuskan.' : 'AI nonaktif: nilai manual.') + '</span></div>' : '';
+      const sesuai = v !== undefined && v !== null && Number(v) !== Number(a.skor);
+      return '<div data-ai="' + E(s.idSoal) + '" class="p-3 rounded ' + LOW + ' border ' + LINE + ' flex flex-col gap-2 min-w-0"><div class="flex flex-wrap items-center gap-1.5">' + badge('Saran AI: ' + a.skor + '/' + s.skalaMaks, NETRAL, 'auto_awesome') +
+        (sesuai ? badge('Disesuaikan pewawancara: AI ' + a.skor + ' → ' + v, WARN, 'edit') : v !== undefined && v !== null ? badge('Sesuai saran AI', OK, 'check') : '') + '</div><p class="font-body text-body-md break-words">' + E(a.alasan || '-') + '</p>' + (tombol ? '<div>' + tombol.replace('Nilai Otomatis dengan AI', 'Nilai Ulang dengan AI') + '</div>' : '') + '</div>';
+    }
     function soalHtml(s, i) {
       const n = i + 1, v = nilai[s.idSoal], kosong = sorot && s.wajib && (v === undefined || v === null);
       const skala = Array.from({ length: s.skalaMaks }, (_, j) => j + 1);
@@ -95,6 +105,8 @@
         (s.kritis ? alert('Soal kritis K3: skor ' + Math.floor(set.batas.q1 * s.skalaMaks / 5) + ' ke bawah menggugurkan kandidat.') : '') +
         '<div class="flex flex-wrap items-start justify-between gap-2"><h2 class="font-headline text-title-md flex-1 min-w-[200px]">' + n + '. ' + E(s.pertanyaan) + '</h2><div class="flex flex-wrap gap-1.5">' + badge(s.kompetensi, NETRAL) + badge('Bobot ' + String(Math.round(s.bobot / bobotTotal() * 10000) / 100).replace('.', ',') + '%', NETRAL) + (s.wajib ? '' : badge('Opsional', NETRAL)) + '</div></div>' +
         (s.indikator ? '<div class="p-3 rounded bg-light-primary-container/40 dark:bg-dark-primary-container/30 min-w-0"><p class="font-label text-label-md text-forest-green dark:text-dark-primary mb-1">Kunci jawaban / indikator penilaian</p><p class="font-body text-body-md whitespace-pre-wrap">' + E(s.indikator) + '</p></div>' : '') +
+        field('Jawaban kandidat', area('j_' + s.idSoal, jawaban[s.idSoal] || '', 3, 'data-jawab="' + E(s.idSoal) + '" maxlength="2000"' + (ubah ? ' placeholder="Tulis inti jawaban kandidat (tanpa nama/HP/email) untuk dinilai AI"' : ' readonly'))) +
+        infoAi(s) +
         field('Catatan observasi', area('c_' + s.idSoal, catatanButir[s.idSoal] || '', 2, 'data-catatan="' + E(s.idSoal) + '" maxlength="500"' + (ubah ? ' placeholder="Opsional: hal yang disampaikan kandidat"' : ' readonly'))) +
         '<div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t ' + LINE + '"><span data-ket class="font-body text-body-md ' + (kosong ? 'text-on-warning-container font-label' : MUTED) + '">' + (kosong ? 'Belum dinilai (wajib)' : 'Skor 1–' + s.skalaMaks) + '</span><div class="flex gap-1.5 flex-wrap" role="radiogroup" aria-label="Skor soal ' + n + '">' + tombol + '</div></div></article>';
     }
@@ -111,29 +123,61 @@
         field('Tanggal interview', input('tanggal', U.keTanggalInput(d.tanggal || new Date().toISOString()), 'datetime-local', ubah ? '' : 'readonly')) + '</div>';
       const panel = '<aside class="xl:col-span-4 ' + CARD + ' p-4 sm:p-5 flex flex-col gap-4 xl:sticky xl:top-4 min-w-0"><h2 class="font-headline text-title-lg ' + HEAD + '">Rekap Otomatis</h2><p id="progres" class="font-body text-body-md ' + MUTED + '" aria-live="polite"></p><div id="skorW" class="flex flex-col gap-4"></div>' +
         field('Kesimpulan pewawancara', area('kesimpulan', kesimpulan, 5, 'id="kesimpulan" maxlength="1500"' + (ubah ? ' placeholder="Kosongkan untuk kesimpulan otomatis"' : ' readonly'))) +
-        (ubah ? btn('Simpan Draf', { ic: 'save', act: 'draf', penuh: true }) + btn('Selesai &amp; Simpan Penilaian', { jenis: 'primary', ic: 'task_alt', act: 'selesai', penuh: true }) : '') +
+        (ubah ? btn('Nilai Semua dengan AI', { jenis: 'accent', ic: 'auto_awesome', act: 'aiSemua', penuh: true, mati: !d.aiAktif, label: d.aiAktif ? 'Nilai semua butir yang sudah berisi jawaban dengan AI' : 'Kunci AI belum diisi' }) +
+          '<p class="font-body text-body-md ' + MUTED + '">AI hanya memberi saran skor dari jawaban yang Anda tulis (tanpa identitas kandidat). Tinjau tiap skor, ubah bila perlu, lalu simpan. Penyesuaian dari saran AI dicatat di riwayat.</p>' +
+          btn('Simpan Draf', { ic: 'save', act: 'draf', penuh: true }) + btn('Selesai &amp; Simpan Penilaian', { jenis: 'primary', ic: 'task_alt', act: 'selesai', penuh: true }) : '') +
         '<p class="font-body text-body-md ' + MUTED + '">' + (d.beku ? 'Soal kandidat ini dibekukan sejak simpan pertama; perubahan bank soal tidak mengubah hasilnya.' : 'Soal dibekukan saat pertama kali disimpan.') + (d.disimpanPada ? ' Terakhir disimpan ' + U.tgl(d.disimpanPada) + ' oleh ' + E(d.disimpanOleh) + '.' : '') + ' Angka di layar adalah pratinjau; nilai resmi dihitung server.</p></aside>';
       k.tampil(pemilih(daftar, no) + kepala + identitas + '<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"><div id="daftarButir" class="xl:col-span-8 flex flex-col gap-4 min-w-0">' + d.soal.map(soalHtml).join('') + '</div>' + panel + '</div>');
       pasang();
-      k.isi.querySelectorAll('input[type=radio][name^="w_"]').forEach(r => r.addEventListener('change', () => {
+      pasangButir(k.isi);
+      const ks = document.getElementById('kesimpulan'); if (ks) ks.addEventListener('input', e => { kesimpulan = e.target.value; });
+      panelSkor();
+    }
+    function pasangButir(akarB) {
+      akarB.querySelectorAll('input[type=radio][name^="w_"]').forEach(r => r.addEventListener('change', () => {
         nilai[r.name.slice(2)] = Number(r.value); panelSkor();
         const art = r.closest('article'), ket = art && art.querySelector('[data-ket]');
         if (art && art.classList.contains('border-tangerine-accent')) { art.classList.remove('border-2', 'border-tangerine-accent'); art.classList.add('border', ...LINE.split(' ')); }
         if (ket) { ket.textContent = 'Skor 1–' + r.closest('[role=radiogroup]').querySelectorAll('input').length; ket.className = 'font-body text-body-md ' + MUTED; }
+        const s = d.soal.find(x => x.idSoal === r.name.slice(2)), info = art && art.querySelector('[data-ai]');
+        if (s && info) info.outerHTML = infoAi(s);
       }));
-      k.isi.querySelectorAll('[data-catatan]').forEach(t => t.addEventListener('input', () => { catatanButir[t.dataset.catatan] = t.value; }));
-      const ks = document.getElementById('kesimpulan'); if (ks) ks.addEventListener('input', e => { kesimpulan = e.target.value; });
-      panelSkor();
+      akarB.querySelectorAll('[data-catatan]').forEach(t => t.addEventListener('input', () => { catatanButir[t.dataset.catatan] = t.value; }));
+      akarB.querySelectorAll('[data-jawab]').forEach(t => t.addEventListener('input', () => { jawaban[t.dataset.jawab] = t.value; }));
+    }
+    /* gambar ulang satu butir saja (posisi gulir & isian lain tetap) */
+    function gantiButir(idSoal) {
+      const i = d.soal.findIndex(x => x.idSoal === idSoal), el = document.getElementById('butir' + (i + 1));
+      if (i < 0 || !el) return;
+      const t = document.createElement('div'); t.innerHTML = soalHtml(d.soal[i], i);
+      const baru = t.firstElementChild; el.replaceWith(baru); pasangButir(baru);
+    }
+    async function nilaiAi(tombol, ids) {
+      const target = ids.filter(id => (jawaban[id] || '').trim());
+      if (!target.length) { U.toast(ids.length > 1 ? 'Tulis jawaban kandidat pada minimal satu butir terlebih dahulu.' : 'Tulis jawaban kandidat pada butir ini terlebih dahulu.', true); return; }
+      await U.jalan(tombol, async () => {
+        const kirimJ = {};
+        d.soal.forEach(s => { if (jawaban[s.idSoal] !== undefined) kirimJ[s.idSoal] = jawaban[s.idSoal]; });
+        const r = await api('wawancara.aiNilai', { noKandidat: no, versi: d.versi, jawaban: kirimJ, idSoal: target });
+        d.versi = r.versi; d.jawabanButir = r.jawabanButir;
+        if (r.gagal) { U.toast(r.gagal, true); return; }
+        d.aiButir = Object.assign({}, d.aiButir || {}, r.ai);
+        Object.keys(r.ai).forEach(id => { nilai[id] = r.ai[id].skor; gantiButir(id); });
+        panelSkor();
+        U.toast('AI memberi saran untuk ' + Object.keys(r.ai).length + ' butir. Skor sudah diisikan — tinjau, ubah bila perlu, lalu Simpan.');
+      });
     }
     const kirim = async selesai => {
       const f = U.form(document.getElementById('fIdentitas'));
       const lamaReset = d.peserta.statusKeputusan !== 'Pending';
-      d = await api('wawancara.simpan', { noKandidat: no, nilai, catatanButir, kesimpulan, pewawancara: f.pewawancara, tanggal: U.dariTanggalInput(f.tanggal), versi: d.versi, selesai });
-      mulai(); sorot = false; gambar();
+      d = await api('wawancara.simpan', { noKandidat: no, nilai, catatanButir, jawabanButir: jawaban, kesimpulan, pewawancara: f.pewawancara, tanggal: U.dariTanggalInput(f.tanggal), versi: d.versi, selesai });
+      jawaban = null; mulai(); sorot = false; gambar();
       U.toast((selesai ? 'Penilaian offline selesai: ' + d.skor.rekomendasi : 'Draf tersimpan') + '.' + (d.reset || (lamaReset && d.peserta.statusKeputusan === 'Pending') ? ' Keputusan kembali Pending.' : ''));
     };
     Object.assign(k.aksi, {
       draf: t => U.jalan(t, () => kirim(false)),
+      aiSatu: (t, id) => nilaiAi(t, [id]),
+      aiSemua: t => nilaiAi(t, d.soal.map(s => s.idSoal)),
       selesai: async t => {
         const h = hitungW(d.soal, nilai, set);
         if (!h.lengkap) {
