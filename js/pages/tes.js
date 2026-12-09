@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — ruang tes kandidat: tata tertib -> izin -> bidang -> 10 soal -> tanda tangan -> terkunci */
+/* Interview Kandidat v1.3 — ruang tes kandidat: tata tertib -> izin -> bidang -> 10 soal -> tanda tangan -> terkunci */
 (function () {
   const { E, icon, btn, badge, alert, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN } = U;
   const akar = document.getElementById('akar');

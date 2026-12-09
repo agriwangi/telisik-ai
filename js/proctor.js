@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — pengaman ruang tes: menghambat dan mencatat, bukan jaminan bebas curang. */
+/* Interview Kandidat v1.3 — pengaman ruang tes: menghambat dan mencatat, bukan jaminan bebas curang. */
 (function () {
   let aktif = false, catat = () => {}, ingatkan = () => {}, video = null, stream = null, jam = null, abaikanSampai = 0, pergiSejak = 0, pelanggaran = 0, soal = () => 0, foto = () => {};
   const kejadian = (jenis, detik) => catat({ jenis, detik: detik || 0, soal: soal(), waktu: new Date().toISOString() });

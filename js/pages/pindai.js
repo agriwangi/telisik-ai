@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — pindai lembar jawaban: ambil/unggah -> potong & tutup identitas -> konfirmasi -> AI membaca.
+/* Interview Kandidat v1.3 — pindai lembar jawaban: ambil/unggah -> potong & tutup identitas -> konfirmasi -> AI membaca.
    Gambar asli tidak pernah meninggalkan perangkat; hanya salinan yang sudah dipotong/ditutup yang dikirim. */
 (function () {
   const { E, btn, badge, card, field, select, area, alert, icon, CARD, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;

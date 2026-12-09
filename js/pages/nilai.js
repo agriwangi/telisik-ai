@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
+/* Interview Kandidat v1.3 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, area, table, alert, icon, pct, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
   const aspek = n => n <= 2 ? 'K3' : n >= 9 ? 'Sikap' : 'Teknis';
@@ -33,13 +33,14 @@
     };
     mulaiDari();
     const online = () => d.peserta.metode !== 'Kertas';
-    const siapDinilai = () => !online() || d.peserta.terkirim;
+    const offlineSaja = () => d.peserta.metodeInterview === 'Offline';
+    const siapDinilai = () => !offlineSaja() && (!online() || d.peserta.terkirim);
 
     function ringkasan() {
       const s = pratinjau(nilai, Aplikasi.awal.set);
       const warna = s.gugur ? 'bg-knockout-red text-on-knockout-red' : s.total === null ? NETRAL : s.total >= .7 ? OK : WARN;
       document.getElementById('skor').innerHTML = '<div class="flex flex-col gap-2">' + [['Aspek K3', s.k3, 'k3'], ['Aspek Teknis', s.teknis, 'teknis'], ['Aspek Sikap', s.sikap, 'sikap']].map(a => '<div class="flex items-center justify-between gap-2 p-3 rounded ' + LOW + '"><span class="font-label text-label-md">' + a[0] + ' (' + Aplikasi.awal.set.bobot[a[2]] + '%)</span><span class="font-mono text-mono-md tabular-nums">' + pct(a[1]) + '</span></div>').join('') + '</div>' +
-        '<div id="kotakTotal" class="p-4 rounded-md flex flex-col gap-1 ' + warna + '" aria-live="polite"><span class="font-label text-label-md">Skor Total Akhir</span><span id="total" class="font-headline text-headline-lg tabular-nums">' + pct(s.total) + '</span><span id="rek" class="font-label text-label-lg">' + s.rekomendasi + '</span></div>';
+        '<div id="kotakTotal" class="p-4 rounded-md flex flex-col gap-1 ' + warna + '" aria-live="polite"><span class="font-label text-label-md">' + (d.peserta.metodeInterview === 'Hybrid' ? 'Skor Tahap Online' : 'Skor Total Akhir') + '</span><span id="total" class="font-headline text-headline-lg tabular-nums">' + pct(s.total) + '</span><span id="rek" class="font-label text-label-lg">' + s.rekomendasi + '</span></div>';
     }
     function soalHtml(s) {
       const n = s.nomor, j = d.jawaban[n] || {}, u = d.penilaian && d.penilaian.usulan[n - 1];
@@ -58,18 +59,21 @@
     function gambar() {
       const p = d.peserta, adaAudio = Object.values(d.jawaban).some(j => j.audio && !j.transkrip), usul = d.penilaian && d.penilaian.usulan.some(u => u && u.nilai);
       const ttd = d.berkas.filter(b => b.jenis !== 'ttd' && b.jenis !== 'audio');
-      const kepala = '<div class="' + CARD + ' p-4 flex flex-wrap items-center justify-between gap-3"><div class="flex flex-wrap items-center gap-2"><span class="font-mono text-mono-md px-2.5 py-1 rounded ' + LOW + '">' + E(p.noKandidat) + '</span>' + badge(Aplikasi.pendek(p.idBidang), NETRAL) + badge('Tes ' + p.metode.toLowerCase(), NETRAL) + badge(p.statusKeputusan, NETRAL) + '</div><div class="flex flex-wrap gap-2">' +
+      const kepala = '<div class="' + CARD + ' p-4 flex flex-wrap items-center justify-between gap-3"><div class="flex flex-wrap items-center gap-2"><span class="font-mono text-mono-md px-2.5 py-1 rounded ' + LOW + '">' + E(p.noKandidat) + '</span>' + badge(Aplikasi.pendek(p.idBidang), NETRAL) + badge('Tes ' + p.metode.toLowerCase(), NETRAL) + badge(MetodeInterview.namaMetode(p.metodeInterview), NETRAL, 'swap_horiz') + badge(p.statusKeputusan, NETRAL) + '</div><div class="flex flex-wrap gap-2">' +
         (ubah && adaAudio && siapDinilai() ? btn('Transkripsi Semua Rekaman', { ic: 'record_voice_over', act: 'transkripsi' }) : '') +
         (ubah && !p.terkirim ? btn('Pindai Lembar', { ic: 'document_scanner', href: '#/pindai/' + p.noKandidat }) : '') +
         (ubah ? ttd.map(b => btn(b.jenis === 'pindai' ? 'Lembar hal ' + b.nomor : b.jenis.toUpperCase(), { ic: 'attach_file', act: 'berkas', arg: b.id })).join('') : '') +
-        btn('Log Integritas', { ic: 'shield_person', href: '#/integritas/' + p.noKandidat }) + btn('Laporan', { ic: 'description', href: '#/dokumen/' + p.noKandidat }) + '</div></div>';
+        (p.metodeInterview !== 'Online' ? btn('Interview Offline', { ic: 'record_voice_over', href: '#/wawancara/' + p.noKandidat }) : '') + btn('Log Integritas', { ic: 'shield_person', href: '#/integritas/' + p.noKandidat }) + btn('Laporan', { ic: 'description', href: '#/dokumen/' + p.noKandidat }) + btn('Laporan Final', { ic: 'summarize', href: '#/dokumen/final:' + p.noKandidat }) + '</div></div>';
       const panel = '<aside class="xl:col-span-4 ' + CARD + ' p-4 sm:p-5 flex flex-col gap-4 xl:sticky xl:top-4 min-w-0"><h2 class="font-headline text-title-lg ' + HEAD + '">Ringkasan Skor Terbobot</h2><div id="skor" class="flex flex-col gap-4"></div>' +
         (ubah ? btn('Nilai Jawaban (AI)', { jenis: 'accent', ic: 'auto_awesome', act: 'usul', penuh: true, mati: !siapDinilai() }) + (usul ? btn('Pakai Semua Usulan', { ic: 'done_all', act: 'semua', penuh: true }) : '') : '') +
         (d.penilaian && d.penilaian.catatanBasi ? alert('Catatan lama tidak sesuai nilai terbaru. Perbarui lalu simpan.') : '') +
         field('Catatan', area('catatan', catatan, 5, 'id="catatan" maxlength="1000"' + (ubah ? ' placeholder="Kosongkan untuk catatan otomatis"' : ' readonly'))) +
         (ubah ? btn('Buat Catatan (AI)', { ic: 'edit_note', act: 'catatanAi', penuh: true }) + btn('Simpan Nilai', { jenis: 'primary', ic: 'save', act: 'simpan', penuh: true, mati: !siapDinilai() }) : '') +
         '<p class="font-body text-body-md ' + MUTED + '">Angka di layar adalah pratinjau. Skor resmi dihitung server. Mengubah nilai setelah keputusan mengembalikan status ke Pending.</p></aside>';
-      k.tampil(pemilih(daftar, no, 'penilaian') + kepala + (siapDinilai() ? '' : alert('Kandidat belum mengirim jawaban. Penilaian dibuka setelah tes terkirim.')) + '<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"><div class="xl:col-span-8 flex flex-col gap-4 min-w-0">' + (d.soal.length ? d.soal.map(soalHtml).join('') : alert('Soal bidang ini belum lengkap.')) + '</div>' + panel + '</div>');
+      const ak = d.akhir;
+      const infoMetode = offlineSaja() ? alert('Metode kandidat ini Interview Offline: tahap online tidak dinilai. Buka menu Interview Offline atau ubah metode ke Hybrid.', NETRAL, 'info') :
+        p.metodeInterview === 'Hybrid' && ak ? alert('Metode Hybrid: nilai akhir = online ' + ak.bobot.online + '% + offline ' + ak.bobot.offline + '%. Status offline: ' + E(ak.offline.status) + '. Nilai akhir saat ini: <strong>' + pct(ak.nilai, 2) + '</strong> · ' + E(ak.rekomendasi) + '.', NETRAL, 'info') : '';
+      k.tampil(pemilih(daftar, no, 'penilaian') + kepala + infoMetode + (siapDinilai() || offlineSaja() ? '' : alert('Kandidat belum mengirim jawaban. Penilaian dibuka setelah tes terkirim.')) + '<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"><div class="xl:col-span-8 flex flex-col gap-4 min-w-0">' + (d.soal.length ? d.soal.map(soalHtml).join('') : alert('Soal bidang ini belum lengkap.')) + '</div>' + panel + '</div>');
       pasangPemilih();
       document.getElementById('catatan').addEventListener('input', e => { catatan = e.target.value; });
       k.isi.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => { nilai[Number(r.name.slice(1)) - 1] = Number(r.value); ringkasan(); }));
@@ -113,7 +117,7 @@
         const kirimCatatan = berubah && lama && catatan === lama.catatan ? '' : catatan;
         const r = await api('nilai.simpan', { noKandidat: no, nilai, catatan: kirimCatatan, versi: lama ? lama.versi : 0 });
         await muatUlang(false);
-        U.toast(r.skor.rekomendasi + ' tersimpan.' + (r.resetKeputusan ? ' Keputusan kembali Pending.' : ''));
+        U.toast(r.skor.rekomendasi + ' tersimpan.' + (r.akhir && r.akhir.metode === 'Hybrid' ? ' Nilai akhir: ' + pct(r.akhir.nilai, 2) + ' (' + r.akhir.rekomendasi + ').' : '') + (r.resetKeputusan ? ' Keputusan kembali Pending.' : ''));
       })
     });
     gambar();

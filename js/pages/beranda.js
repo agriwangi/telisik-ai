@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — beranda: periksa format tautan undangan */
+/* Interview Kandidat v1.3 — beranda: periksa format tautan undangan */
 (function () {
   const input = document.getElementById('inviteCodeInput'), banner = document.getElementById('codeValidatorBanner'), teks = document.getElementById('codeValidatorText');
   const sah = v => { try { const u = new URL(v.trim()); return u.origin === location.origin && /^\/tes(\.html)?$/.test(u.pathname) && /^[A-Za-z0-9_-]{30,}$/.test(u.searchParams.get('t') || ''); } catch (e) { return false; } };

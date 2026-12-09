@@ -1,10 +1,10 @@
-/* Interview Kandidat v1.2 — kerangka aplikasi staf: login Google, menu per peran, router hash */
+/* Interview Kandidat v1.3 — kerangka aplikasi staf: login Google, menu per peran, router hash */
 (function () {
   const { E, icon, btn, CARD, SURF, LOW, LINE, MUTED, HEAD } = U;
   const akar = document.getElementById('akar');
   const MENU = [
     ['dashboard', 'dashboard', 'Dashboard & Peringkat', 'AHM'], ['kandidat', 'groups', 'Kandidat & Undangan', 'AHM'], ['bank', 'quiz', 'Bank Soal & Rubrik', 'AH'],
-    ['pindai', 'document_scanner', 'Pindai Lembar (OCR)', 'AH'], ['penilaian', 'fact_check', 'Penilaian & Rubrik AI', 'AHM'], ['integritas', 'shield_person', 'Log Integritas', 'AHM'],
+    ['pindai', 'document_scanner', 'Pindai Lembar (OCR)', 'AH'], ['penilaian', 'fact_check', 'Penilaian & Rubrik AI', 'AHM'], ['wawancara', 'record_voice_over', 'Interview Offline', 'AHM'], ['integritas', 'shield_person', 'Log Integritas', 'AHM'],
     ['keputusan', 'gavel', 'Keputusan Manajemen', 'M'], ['dokumen', 'print', 'Dokumen Cetak A4', 'AHM'], ['arsip', 'history', 'Arsip & Riwayat', 'AHM'], ['pengaturan', 'settings', 'Pengaturan', 'A']
   ];
   const Halaman = {};
@@ -59,12 +59,12 @@
     const u = Aplikasi.awal.user, ini = u.role === 'Admin' ? 'AD' : u.role === 'HRD' ? 'HR' : 'MJ';
     const nav = MENU.filter(m => m[3].includes(kodePeran())).map(m => '<a href="#/' + m[0] + '"' + (m[0] === aktif ? ' aria-current="page"' : '') + ' class="min-h-[44px] px-3 py-2.5 rounded ' + (m[0] === aktif ? 'bg-forest-green text-light-on-primary' : MUTED + ' hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high') + ' flex items-center gap-2.5 font-label text-label-lg">' + icon(m[1], 'text-title-md') + '<span>' + E(m[2]) + '</span></a>').join('');
     akar.innerHTML = '<div class="min-h-screen flex flex-col lg:flex-row"><aside class="no-print w-full lg:w-64 lg:min-h-screen shrink-0 ' + SURF + ' border-b lg:border-b-0 lg:border-r ' + LINE + ' flex flex-col lg:justify-between sticky top-0 lg:static z-40">' +
-      '<div class="p-3 lg:p-4 flex flex-col gap-3 lg:gap-6"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0">' + U.logo('h-6') + '<div class="min-w-0"><p class="whitespace-nowrap font-headline text-title-md ' + HEAD + ' leading-tight">Interview Kandidat</p><p class="font-label text-label-md ' + MUTED + '">' + E(u.role) + '</p></div></div>' +
+      '<div class="p-3 lg:p-4 flex flex-col gap-3 lg:gap-6"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0">' + U.logo('h-6') + '<div class="min-w-0"><p class="whitespace-nowrap lg:whitespace-normal font-headline text-title-md ' + HEAD + ' leading-tight">Interview Kandidat</p><p class="font-label text-label-md ' + MUTED + '">' + E(u.role) + '</p></div></div>' +
       '<div class="flex items-center gap-2">' + U.temaBtn() + '<button type="button" data-menu aria-label="Buka menu" aria-expanded="false" class="lg:hidden w-[44px] h-[44px] rounded ' + LOW + ' border ' + LINE + ' flex items-center justify-center">' + icon('menu', 'text-title-md') + '</button></div></div>' +
       '<nav id="menuStaf" aria-label="Menu Staf" class="hidden lg:flex flex-col gap-1.5 max-h-[70vh] lg:max-h-none overflow-y-auto">' + nav + '</nav></div>' +
       '<div id="menuUser" class="hidden lg:block"><div class="p-4 border-t ' + LINE + ' flex items-center gap-3"><div class="w-9 h-9 shrink-0 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-md flex items-center justify-center">' + ini + '</div><div class="flex flex-col flex-1 min-w-0"><span class="font-label text-label-md truncate">' + E(u.nama) + '</span><span class="font-body text-body-md ' + MUTED + '">' + E(u.role) + '</span></div><button type="button" data-keluar aria-label="Keluar" class="w-[44px] h-[44px] flex items-center justify-center rounded border ' + LINE + '">' + icon('logout', 'text-title-md') + '</button></div></div></aside>' +
       '<main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-6"><header class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="min-w-0"><h1 id="judul" class="font-headline text-headline-md ' + HEAD + '"></h1><p id="sub" class="font-body text-body-md ' + MUTED + '"></p></div><div id="samping" class="flex flex-wrap items-center gap-2"></div></header>' +
-      '<div id="isi" class="flex flex-col gap-6 min-w-0"></div><p class="no-print font-mono text-mono-sm ' + MUTED + '">Interview Kandidat v1.2 · PT. Agri Wangi Sentosa</p>' + U.hakCipta() + '</main></div>';
+      '<div id="isi" class="flex flex-col gap-6 min-w-0"></div><p class="no-print font-mono text-mono-sm ' + MUTED + '">Interview Kandidat v1.3 · PT. Agri Wangi Sentosa</p>' + U.hakCipta() + '</main></div>';
     akar.querySelector('[data-keluar]').addEventListener('click', keluar);
     const m = akar.querySelector('[data-menu]'), n = document.getElementById('menuStaf'), mu = document.getElementById('menuUser');
     const atur = buka => { n.classList.toggle('hidden', !buka); n.classList.toggle('flex', buka); mu.classList.toggle('hidden', !buka); m.setAttribute('aria-expanded', buka); };

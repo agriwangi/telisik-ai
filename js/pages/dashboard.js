@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
+/* Interview Kandidat v1.3 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
 (function () {
   const { E, btn, badge, badgeRek, badgeStatus, card, field, input, select, table, bar, pct, icon, CARD, LINE, HEAD, MUTED } = U;
   const STATUS = ['Pending', 'Disetujui', 'Cadangan', 'Ditolak'];
@@ -14,8 +14,8 @@
   window.kpiKartu = kpi;
 
   function eksporExcel(rows) {
-    const kepala = ['Bidang', 'Peringkat', 'Nomor', 'K3', 'Teknis', 'Sikap', 'Total', 'Rekomendasi', 'Status Keputusan', 'Status Proses'];
-    const baris = urutBidang(rows).map(r => [Aplikasi.namaBidang(r.idBidang), r.peringkat || '-', r.no, pct(r.k3), pct(r.teknis), pct(r.sikap), pct(r.total), r.rekomendasi, r.statusKeputusan, r.statusProses]);
+    const kepala = ['Bidang', 'Peringkat', 'Nomor', 'Metode Interview', 'Status Online', 'Status Offline', 'K3 (online)', 'Teknis (online)', 'Sikap (online)', 'Nilai Interview Online', 'Nilai Interview Offline', 'Nilai Akhir', 'Rekomendasi', 'Status Keputusan', 'Status Proses'];
+    const baris = urutBidang(rows).map(r => [Aplikasi.namaBidang(r.idBidang), r.peringkat || '-', r.no, r.metodeInterview || 'Online', r.statusOnline || '-', r.statusOffline || '-', pct(r.k3, 2), pct(r.teknis, 2), pct(r.sikap, 2), pct(r.online, 2), pct(r.offline, 2), pct(r.total, 2), r.rekomendasi, r.statusKeputusan, r.statusProses]);
     U.unduh('Rekap_Interview_Kandidat_' + new Date().toISOString().slice(0, 10) + '.xlsx', XLSXKecil.buat([{ nama: 'Rekap & Peringkat', baris: [kepala].concat(baris) }]));
   }
   window.eksporExcel = eksporExcel;
@@ -23,7 +23,7 @@
   Halaman.dashboard = async k => {
     const rows = (await api('dashboard.ringkasan')).baris;
     if (!k.hidup()) return;
-    k.kepala('Dashboard Rekrutmen & Peringkat', 'Peringkat dihitung per bidang. Bobot K3 ' + Aplikasi.awal.set.bobot.k3 + '%, Teknis ' + Aplikasi.awal.set.bobot.teknis + '%, Sikap ' + Aplikasi.awal.set.bobot.sikap + '%.', btn('Ekspor Excel', { ic: 'download', act: 'ekspor' }));
+    k.kepala('Dashboard Rekrutmen & Peringkat', 'Peringkat per bidang berdasarkan nilai akhir. Online: K3 ' + Aplikasi.awal.set.bobot.k3 + '%, Teknis ' + Aplikasi.awal.set.bobot.teknis + '%, Sikap ' + Aplikasi.awal.set.bobot.sikap + '%. Hybrid: online ' + Aplikasi.awal.set.gabungan.online + '% + offline ' + Aplikasi.awal.set.gabungan.offline + '%.', btn('Ekspor Excel', { ic: 'download', act: 'ekspor' }));
     k.aksi.ekspor = () => eksporExcel(rows);
     if (!rows.length) return k.tampil(U.keadaan('Belum ada kandidat', 'inbox', 'Tambahkan kandidat atau buat undangan massal.', btn('Tambah Kandidat', { jenis: 'accent', ic: 'person_add', href: '#/kandidat' }), true));
     const dinilai = rows.filter(r => r.total !== null || r.gugur), gugur = rows.filter(r => r.gugur).length;
@@ -34,7 +34,7 @@
     const aspek = [['K3', 'k3', 'bg-forest-green'], ['Teknis', 'teknis', 'bg-earth-brown dark:bg-dark-secondary'], ['Sikap', 'sikap', 'bg-tangerine-accent']].map(a => { const v = rata(dinilai.map(r => r[a[1]]).filter(x => x !== null)); return bar(a[0], v, pct(v), a[2]); }).join('');
     const bisa = rows.filter(r => r.k3 !== null && r.teknis !== null && r.sikap !== null);
     k.tampil('<section class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">' + kpi('Total Kandidat', rows.length, bidang.filter(b => b.aktif).length + ' bidang aktif', 'groups') + kpi('Lolos K3', lolos, dinilai.length ? pct(lolos / dinilai.length) + ' dari yang dinilai' : 'belum ada penilaian', 'verified') + kpi('Menunggu Keputusan', tunggu, 'sudah dinilai, masih Pending', 'pending_actions') + kpi('Belum Lolos K3', gugur, 'persetujuan terkunci', 'gpp_bad', 'ko') + '</section>' +
-      '<section class="grid grid-cols-1 xl:grid-cols-3 gap-4">' + card('<div class="flex flex-col gap-3">' + perBidang + '</div>', 'Rata-Rata Total per Bidang') + card('<div class="flex flex-col gap-3">' + sebar + '</div>', 'Sebaran Rekomendasi') + card('<div class="flex flex-col gap-3">' + aspek + '</div>', 'Rata-Rata 3 Aspek') + '</section>' +
+      '<section class="grid grid-cols-1 xl:grid-cols-3 gap-4">' + card('<div class="flex flex-col gap-3">' + perBidang + '</div>', 'Rata-Rata Nilai Akhir per Bidang') + card('<div class="flex flex-col gap-3">' + sebar + '</div>', 'Sebaran Rekomendasi') + card('<div class="flex flex-col gap-3">' + aspek + '</div>', 'Rata-Rata 3 Aspek') + '</section>' +
       (bisa.length ? card(select('profil', bisa.map((r, i) => [i, r.no + ' · ' + Aplikasi.pendek(r.idBidang)]), 0, 'id="profil" aria-label="Pilih kandidat"') + '<div id="isiProfil" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>', 'Profil 3 Aspek per Kandidat') : '') +
       '<section class="' + CARD + ' overflow-hidden flex flex-col"><div class="p-4 flex flex-col gap-3"><h2 class="font-headline text-title-lg ' + HEAD + '">Peringkat per Bidang</h2><div id="saring" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">' +
       field('Cari nomor kandidat', input('cari', '', 'search', 'placeholder="AW-"')) + field('Bidang', select('bidang', [['', 'Semua bidang']].concat(bidang.map(b => [b.id, b.nama])))) + field('Status keputusan', select('status', [['', 'Semua status']].concat(STATUS.map(s => [s, s])))) + field('Tanggal tes', input('tanggal', '', 'date')) + '</div></div><div id="tabel"></div></section>');
@@ -53,9 +53,9 @@
       const potong = cocok.slice((halaman - 1) * PER, halaman * PER);
       const grup = [];
       potong.forEach(r => { let g = grup.find(x => x.id === r.idBidang); if (!g) grup.push(g = { id: r.idBidang, isi: [] }); g.isi.push(r); });
-      document.getElementById('tabel').innerHTML = (grup.map(g => '<h3 class="px-4 py-3 font-headline text-title-md border-t ' + LINE + '">' + E(Aplikasi.namaBidang(g.id)) + '</h3>' + table(['Peringkat', 'Nomor', 'K3', 'Teknis', 'Sikap', 'Total', 'Rekomendasi', 'Keputusan', 'Aksi'], g.isi.map(r => ({
+      document.getElementById('tabel').innerHTML = (grup.map(g => '<h3 class="px-4 py-3 font-headline text-title-md border-t ' + LINE + '">' + E(Aplikasi.namaBidang(g.id)) + '</h3>' + table(['Peringkat', 'Nomor', 'Metode', 'K3', 'Online', 'Offline', 'Nilai Akhir', 'Rekomendasi', 'Keputusan', 'Aksi'], g.isi.map(r => ({
         kelas: r.gugur ? 'bg-knockout-container/60 dark:bg-dark-error-container/40' : '',
-        sel: ['<strong>' + (r.peringkat ? '#' + r.peringkat : '-') + '</strong>', '<span class="font-mono text-mono-md whitespace-nowrap">' + E(r.no) + '</span>', pct(r.k3, 0), pct(r.teknis, 0), pct(r.sikap, 0), '<strong>' + pct(r.total) + '</strong>', badgeRek(r.rekomendasi), badgeStatus(r.statusKeputusan), btn('Tinjau', { href: '#/penilaian/' + r.no })]
+        sel: ['<strong>' + (r.peringkat ? '#' + r.peringkat : '-') + '</strong>', '<span class="font-mono text-mono-md whitespace-nowrap">' + E(r.no) + '</span>', E(r.metodeInterview || 'Online'), pct(r.k3, 0), r.statusOnline === 'Tidak diikuti' ? '–' : pct(r.online, 2), r.statusOffline === 'Tidak diikuti' ? '–' : pct(r.offline, 2), '<strong>' + pct(r.total, 2) + '</strong>', badgeRek(r.rekomendasi), badgeStatus(r.statusKeputusan), btn('Tinjau', { href: (r.metodeInterview === 'Offline' ? '#/wawancara/' : '#/penilaian/') + r.no })]
       })))).join('') || '<p class="p-4 font-body text-body-md ' + MUTED + '">Tidak ada yang cocok dengan saringan.</p>') +
         '<div class="p-4 flex flex-wrap items-center justify-between gap-2 border-t ' + LINE + '"><span class="font-body text-body-md ' + MUTED + '">Halaman ' + halaman + ' dari ' + jml + ' · ' + cocok.length + ' kandidat</span><div class="flex gap-2">' + btn('Sebelumnya', { act: 'hal', arg: -1, mati: halaman <= 1 }) + btn('Berikutnya', { act: 'hal', arg: 1, mati: halaman >= jml }) + '</div></div>';
     }
@@ -77,11 +77,11 @@
         if (r.gugur && (s === 'Disetujui' || s === 'Cadangan')) return btn(s, { mati: true, ic: 'lock', label: s + ' terkunci' });
         return '<button type="button" aria-pressed="' + (dipilih === s) + '" data-act="pilih" data-arg="' + E(r.no + '|' + s) + '" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2 rounded font-label text-label-md ' + (dipilih === s ? 'bg-forest-green text-light-on-primary' : 'border ' + LINE) + '">' + icon(ic, 'text-title-md') + s + '</button>';
       }).join('');
-      return '<article class="' + CARD + (r.gugur ? ' !border-knockout-red' : '') + ' p-4 flex flex-col gap-3 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><span class="font-mono text-mono-md">' + E(r.no) + '</span>' + badgeRek(r.rekomendasi) + '</div><p class="font-body text-body-md ' + MUTED + '">' + E(Aplikasi.namaBidang(r.idBidang)) + ' · Peringkat ' + (r.peringkat ? '#' + r.peringkat : '-') + '</p>' +
-        '<div class="grid grid-cols-4 gap-2 text-center">' + [['K3', r.k3], ['Teknis', r.teknis], ['Sikap', r.sikap], ['Total', r.total]].map(x => '<div class="p-2 rounded ' + U.LOW + '"><p class="font-label text-label-sm">' + x[0] + '</p><p class="font-mono text-mono-md">' + pct(x[1], 0) + '</p></div>').join('') + '</div>' +
+      return '<article class="' + CARD + (r.gugur ? ' !border-knockout-red' : '') + ' p-4 flex flex-col gap-3 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><span class="font-mono text-mono-md">' + E(r.no) + '</span>' + badgeRek(r.rekomendasi) + '</div><p class="font-body text-body-md ' + MUTED + '">' + E(Aplikasi.namaBidang(r.idBidang)) + ' · ' + E(MetodeInterview.namaMetode(r.metodeInterview)) + ' · Peringkat ' + (r.peringkat ? '#' + r.peringkat : '-') + '</p>' +
+        '<div class="grid grid-cols-4 gap-2 text-center">' + [['K3', r.k3, 0], ['Online', r.statusOnline === 'Tidak diikuti' ? null : r.online, 1], ['Offline', r.statusOffline === 'Tidak diikuti' ? null : r.offline, 1], ['Akhir', r.total, 2]].map(x => '<div class="p-2 rounded ' + U.LOW + '"><p class="font-label text-label-sm">' + x[0] + '</p><p class="font-mono text-mono-md">' + pct(x[1], x[2]) + '</p></div>').join('') + '</div>' +
         (r.gugur ? U.alert('Belum Lolos K3: Disetujui dan Cadangan terkunci di server. Tidak ada pengecualian.', 'bg-knockout-container text-on-knockout-container', 'gpp_bad') : '') +
         '<div class="grid grid-cols-2 gap-2">' + opsi + '</div>' + field('Alasan keputusan', input('alasan', alasan[r.no] || '', 'text', 'data-no="' + E(r.no) + '" placeholder="Wajib bila Ditolak atau Cadangan"')) +
-        '<div class="flex flex-wrap gap-2">' + btn('Laporan', { ic: 'description', href: '#/dokumen/' + r.no }) + btn('Simpan Keputusan', { jenis: 'primary', ic: 'save', act: 'simpan', arg: r.no }) + '</div></article>';
+        '<div class="flex flex-wrap gap-2">' + btn('Laporan Final', { ic: 'description', href: '#/dokumen/final:' + r.no }) + btn('Simpan Keputusan', { jenis: 'primary', ic: 'save', act: 'simpan', arg: r.no }) + '</div></article>';
     }
     const gambar = () => {
       const f = U.form(document.getElementById('saring'));

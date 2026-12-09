@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — komponen tampilan (kelas sama dengan mockup yang disetujui) */
+/* Interview Kandidat v1.3 — komponen tampilan (kelas sama dengan mockup yang disetujui) */
 (function () {
   const E = v => String(v === undefined || v === null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SURF = 'bg-light-surface-container dark:bg-dark-surface-container';

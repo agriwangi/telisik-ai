@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — cetak A4 */
+/* Interview Kandidat v1.3 — cetak A4 */
 /* Kop simetris: kolom kiri dan kanan sama lebar sehingga nama perusahaan tepat di tengah */
 .kop-simetris{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;align-items:center;column-gap:8px}
 .kop-logo{justify-self:start;height:48px;max-width:100%;object-fit:contain}
@@ -18,6 +18,17 @@
 .ttd-jawab{text-align:center}
 .ruang-ttd{height:48px}
 .garis-ttd{width:230px;margin:0 auto;border-top:1px solid transparent;padding-top:4px}  /* v1.2: garis dihilangkan, tinggi tetap */
+/* v1.3: laporan final & lembar interview offline */
+.sub-dok{margin-top:4px;padding-bottom:2px}
+.identitas-final th{width:34%}
+.hasil-akhir{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;border:1.5px solid #15803D;border-radius:6px;text-align:center;background:#F0FDF4}
+.hasil-akhir p{margin-top:2px}
+.kunci-lembar{font-size:11px;line-height:15px;color:#334155}
+.kotak-skor{display:inline-block;width:34px;height:24px;border:1px solid #64748b;margin-top:4px}
+.ruang-catatan{display:block;min-height:46px;min-width:90px}
+.ruang-kesimpulan{height:70px;border:1px solid #cbd5e1;border-radius:4px}
+.blok-setuju{margin-top:6px}
+@media screen and (max-width:639px){.hasil-akhir{grid-template-columns:minmax(0,1fr)}}
 @media screen and (max-width:639px){
   .kop-simetris{grid-template-columns:minmax(0,1fr);justify-items:center;row-gap:4px}
   .kop-logo,.kop-kode{justify-self:center}
@@ -38,6 +49,9 @@
   .kertas.lembar-jawab{height:263mm;gap:6px!important;break-inside:avoid}
   .lembar-jawab .baris-jawab{flex:1 1 0}
   thead{display:table-header-group}
+  .sub-dok{break-after:avoid}
+  .hasil-akhir{background:#F0FDF4!important}
+  .lembar-wawancara td{font-size:10px!important;line-height:13px!important}
   table.cetak td,table.cetak th{font-size:10.5px;line-height:14px}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }

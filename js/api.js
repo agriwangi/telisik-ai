@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.2 — klien API (POST text/plain agar tanpa preflight CORS) */
+/* Interview Kandidat v1.3 — klien API (POST text/plain agar tanpa preflight CORS) */
 (function () {
   const KUNCI = 'telisik_sesi';
   const Sesi = {
