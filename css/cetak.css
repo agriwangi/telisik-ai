@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.3 — cetak A4 */
+/* Interview Kandidat v1.4 — cetak A4 */
 /* Kop simetris: kolom kiri dan kanan sama lebar sehingga nama perusahaan tepat di tengah */
 .kop-simetris{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;align-items:center;column-gap:8px}
 .kop-logo{justify-self:start;height:48px;max-width:100%;object-fit:contain}

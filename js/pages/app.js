@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.3 — kerangka aplikasi staf: login Google, menu per peran, router hash */
+/* Interview Kandidat v1.4 — kerangka aplikasi staf: login Google, menu per peran, router hash */
 (function () {
   const { E, icon, btn, CARD, SURF, LOW, LINE, MUTED, HEAD } = U;
   const akar = document.getElementById('akar');
@@ -64,7 +64,7 @@
       '<nav id="menuStaf" aria-label="Menu Staf" class="hidden lg:flex flex-col gap-1.5 max-h-[70vh] lg:max-h-none overflow-y-auto">' + nav + '</nav></div>' +
       '<div id="menuUser" class="hidden lg:block"><div class="p-4 border-t ' + LINE + ' flex items-center gap-3"><div class="w-9 h-9 shrink-0 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-label-md flex items-center justify-center">' + ini + '</div><div class="flex flex-col flex-1 min-w-0"><span class="font-label text-label-md truncate">' + E(u.nama) + '</span><span class="font-body text-body-md ' + MUTED + '">' + E(u.role) + '</span></div><button type="button" data-keluar aria-label="Keluar" class="w-[44px] h-[44px] flex items-center justify-center rounded border ' + LINE + '">' + icon('logout', 'text-title-md') + '</button></div></div></aside>' +
       '<main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-6"><header class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="min-w-0"><h1 id="judul" class="font-headline text-headline-md ' + HEAD + '"></h1><p id="sub" class="font-body text-body-md ' + MUTED + '"></p></div><div id="samping" class="flex flex-wrap items-center gap-2"></div></header>' +
-      '<div id="isi" class="flex flex-col gap-6 min-w-0"></div><p class="no-print font-mono text-mono-sm ' + MUTED + '">Interview Kandidat v1.3 · PT. Agri Wangi Sentosa</p>' + U.hakCipta() + '</main></div>';
+      '<div id="isi" class="flex flex-col gap-6 min-w-0"></div><p class="no-print font-mono text-mono-sm ' + MUTED + '">Interview Kandidat v1.4 · PT. Agri Wangi Sentosa</p>' + U.hakCipta() + '</main></div>';
     akar.querySelector('[data-keluar]').addEventListener('click', keluar);
     const m = akar.querySelector('[data-menu]'), n = document.getElementById('menuStaf'), mu = document.getElementById('menuUser');
     const atur = buka => { n.classList.toggle('hidden', !buka); n.classList.toggle('flex', buka); mu.classList.toggle('hidden', !buka); m.setAttribute('aria-expanded', buka); };

@@ -1,6 +1,6 @@
-/* Interview Kandidat v1.3 — service worker: jaringan lebih dulu, cadangan dari cache saat sinyal putus.
+/* Interview Kandidat v1.4 — service worker: jaringan lebih dulu, cadangan dari cache saat sinyal putus.
    Naikkan VERSI setiap kali berkas frontend berubah. Panggilan API (Apps Script) tidak pernah disimpan. */
-const VERSI = 'interview-kandidat-v1.3';
+const VERSI = 'interview-kandidat-v1.4';
 const ASET = ['/', '/app', '/css/app.css', '/css/cetak.css', '/js/tema.js', '/js/config.js', '/js/api.js', '/js/ui.js', '/js/pwa.js', '/js/xlsx.js', '/js/antrean.js', '/js/proctor.js',
   '/js/pages/beranda.js', '/js/pages/app.js', '/js/pages/dashboard.js', '/js/pages/kandidat.js', '/js/pages/pindai.js', '/js/pages/nilai.js', '/js/pages/dokumen.js', '/js/pages/lain.js', '/js/pages/wawancara.js', '/js/pages/tes.js',
   '/assets/logo.png', '/assets/logo.webp', '/assets/icon-192.png', '/manifest.json'];

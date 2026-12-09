@@ -1,4 +1,4 @@
-/* Interview Kandidat v1.3 — kandidat, jadwal, undangan massal, WhatsApp, bank soal, bidang baru AI */
+/* Interview Kandidat v1.4 — kandidat, jadwal, undangan massal, WhatsApp, bank soal, bidang baru AI */
 (function () {
   const { E, btn, badge, card, field, input, area, select, table, alert, CARD, LINE, MUTED, OK, WARN, NETRAL } = U;
   const PROSES = ['Terdaftar', 'Diundang', 'Sedang Tes', 'Menunggu Tanda Tangan', 'Lembar Diunggah', 'Terkirim', 'Dinilai', 'Diputuskan'];
@@ -20,7 +20,7 @@
     const formKandidat = p => '<div id="formK" class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
       field('Nama', input('nama', p.nama, 'text', 'maxlength="100"')) + field('Nomor HP (WhatsApp)', input('hp', p.hp, 'tel', 'placeholder="08..."')) + field('Email (opsional)', input('email', p.email, 'email')) +
       field('Jenis', select('jenis', ['Pelamar baru', 'Promosi', 'Mutasi'], p.jenis)) + field('Bidang', select('idBidang', opsiBidang('Dipilih kandidat'), p.idBidang), 'Bila ditetapkan di sini, kandidat tidak bisa mengubahnya.') + field('Posisi', input('posisi', p.posisi)) +
-      field('Jadwal tes', input('jadwal', U.keTanggalInput(p.jadwal), 'datetime-local')) + field('Pewawancara', select('pewawancara', [''].concat(Aplikasi.awal.hrd), p.pewawancara)) + field('Metode interview', select('metodeInterview', MetodeInterview.METODE, p.metodeInterview || 'Online'), 'Online = tes 10 soal; Offline = tatap muka; Hybrid = keduanya.') + field('Cara tes tahap online', select('metode', [['Online', 'Online (tautan)'], ['Kertas', 'Kertas (dipindai)']], p.metode)) +
+      field('Jadwal tes', input('jadwal', U.keTanggalInput(p.jadwal), 'datetime-local')) + field('Pewawancara', select('pewawancara', [''].concat(Aplikasi.awal.hrd), p.pewawancara)) + field('Cara tes tahap online', select('metode', [['Online', 'Online (tautan)'], ['Kertas', 'Kertas (dipindai)']], p.metode), 'Setiap kandidat menempuh 2 tahap: Interview Online, lalu Interview Offline (tatap muka) sebagai penyempurna nilai.') +
       field('CV (PDF/JPG/PNG, maks 5 MB, opsional)', input('cv', '', 'file', 'accept=".pdf,image/jpeg,image/png,image/webp"')) + field('Pas foto (opsional)', input('foto', '', 'file', 'accept="image/*"')) + '</div>' +
       '<p class="font-body text-body-md ' + MUTED + '">Nomor kandidat dibuat otomatis.</p><div class="flex flex-wrap justify-end gap-2">' + (p.noKandidat ? btn('Batal Ubah', { act: 'batalUbah' }) : '') + btn('Simpan Kandidat', { jenis: 'primary', ic: 'save', act: 'simpanK' }) + '</div>';
 
@@ -29,7 +29,7 @@
       const item = [['daftar', 'Daftar Kandidat', daftarPane + '<div id="hasilSatu"></div>']];
       if (ubah) {
         item.push(['tambah', sedangUbah ? 'Ubah Kandidat' : 'Tambah Kandidat', card(formKandidat(sedangUbah || {}), sedangUbah ? 'Ubah ' + E(sedangUbah.noKandidat) : 'Tambah Kandidat')]);
-        item.push(['massal', 'Undangan Massal', card('<div id="formM" class="flex flex-col gap-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + field('Jadwal tes', input('jadwal', '', 'datetime-local')) + field('Bidang', select('idBidang', opsiBidang('Dipilih kandidat'))) + field('Metode interview', select('metodeInterview', MetodeInterview.METODE.filter(m => m[0] !== 'Offline'), 'Online'), 'Tautan tes hanya untuk Online/Hybrid. Kandidat Offline ditambahkan lewat Tambah Kandidat.') + '</div>' +
+        item.push(['massal', 'Undangan Massal', card('<div id="formM" class="flex flex-col gap-3"><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + field('Jadwal tes', input('jadwal', '', 'datetime-local')) + field('Bidang', select('idBidang', opsiBidang('Dipilih kandidat'))) + '</div>' +
           field('Tempel nama dan nomor HP dari spreadsheet', area('teks', '', 6, 'placeholder="Nama[TAB]Nomor HP — satu orang per baris (maks 60)"')) + field('Atau tautan Google Sheets (kolom Nama dan HP)', input('url', '', 'url')) + '</div>' +
           '<div class="flex flex-wrap gap-2">' + btn('Impor dari Google Sheets', { ic: 'table', act: 'impor' }) + btn('Pratinjau', { ic: 'preview', act: 'pratinjau' }) + '</div><div id="pratinjau"></div>', 'Generate Link Undangan Massal') + '<div id="hasilMassal"></div>']);
       }
@@ -43,10 +43,10 @@
       const f = U.form(document.getElementById('saring')), q = f.cari.toLowerCase();
       const cocok = daftar.filter(p => (!q || (p.nama + ' ' + p.noKandidat).toLowerCase().includes(q)) && (!f.bidang || p.idBidang === f.bidang) && (!f.status || p.statusProses === f.status));
       const jml = Math.max(1, Math.ceil(cocok.length / 20)); halaman = Math.min(halaman, jml);
-      document.getElementById('tabelK').innerHTML = table(['Nomor', 'Nama', 'Bidang', 'Jadwal tes', 'Metode & tahap', 'Status', 'Aksi'], cocok.slice((halaman - 1) * 20, halaman * 20).map(p => ['<span class="font-mono text-mono-md whitespace-nowrap">' + E(p.noKandidat) + '</span>', E(p.nama), E(Aplikasi.pendek(p.idBidang)), U.tgl(p.jadwal),
-        '<div class="flex flex-wrap gap-1">' + badge(p.metodeInterview, NETRAL) + (p.metodeInterview !== 'Offline' ? MetodeInterview.badgeTahap('Online', p.statusOnline) : '') + (p.metodeInterview !== 'Online' ? MetodeInterview.badgeTahap('Offline', p.statusOffline) : '') + '</div>',
+      document.getElementById('tabelK').innerHTML = table(['Nomor', 'Nama', 'Bidang', 'Jadwal tes', 'Status tahap', 'Status', 'Aksi'], cocok.slice((halaman - 1) * 20, halaman * 20).map(p => ['<span class="font-mono text-mono-md whitespace-nowrap">' + E(p.noKandidat) + '</span>', E(p.nama), E(Aplikasi.pendek(p.idBidang)), U.tgl(p.jadwal),
+        '<div class="flex flex-wrap gap-1">' + TahapInterview.badgeKelengkapan(p.statusTahap, p.ketTahap) + TahapInterview.badgeTahap('Online', p.statusOnline) + TahapInterview.badgeTahap('Offline', p.statusOffline) + '</div>',
         badge(p.dibatalkan ? 'Tautan dibatalkan' : p.statusProses, p.terkirim ? OK : (p.dibatalkan ? WARN : NETRAL)),
-        '<div class="flex flex-wrap gap-1.5">' + (p.metodeInterview !== 'Offline' ? btn('Penilaian', { ic: 'fact_check', href: '#/penilaian/' + p.noKandidat }) : '') + (p.metodeInterview !== 'Online' ? btn('Interview Offline', { ic: 'record_voice_over', href: '#/wawancara/' + p.noKandidat }) : '') + (ubah ? btn('Ubah', { ic: 'edit', act: 'ubahK', arg: p.noKandidat }) + (p.terkirim || p.metodeInterview === 'Offline' ? '' : btn(p.berlakuSampai ? 'Terbitkan ulang' : 'Buat Tautan', { ic: 'add_link', act: 'terbit', arg: p.noKandidat }) + (p.berlakuSampai && !p.dibatalkan ? btn('Batalkan', { ic: 'link_off', act: 'batalkan', arg: p.noKandidat }) : '')) : '') + '</div>']), 'Belum ada kandidat.') +
+        '<div class="flex flex-wrap gap-1.5">' + btn('Penilaian', { ic: 'fact_check', href: '#/penilaian/' + p.noKandidat }) + btn('Interview Offline', { ic: 'record_voice_over', href: '#/wawancara/' + p.noKandidat }) + (ubah ? btn('Ubah', { ic: 'edit', act: 'ubahK', arg: p.noKandidat }) + (p.terkirim ? '' : btn(p.berlakuSampai ? 'Terbitkan ulang' : 'Buat Tautan', { ic: 'add_link', act: 'terbit', arg: p.noKandidat }) + (p.berlakuSampai && !p.dibatalkan ? btn('Batalkan', { ic: 'link_off', act: 'batalkan', arg: p.noKandidat }) : '')) : '') + '</div>']), 'Belum ada kandidat.') +
         (jml > 1 ? '<div class="flex flex-wrap items-center justify-between gap-2"><span class="font-body text-body-md ' + MUTED + '">Halaman ' + halaman + ' dari ' + jml + '</span><div class="flex gap-2">' + btn('Sebelumnya', { act: 'hal', arg: -1, mati: halaman <= 1 }) + btn('Berikutnya', { act: 'hal', arg: 1, mati: halaman >= jml }) + '</div></div>' : '');
     }
     const segarkan = async () => { daftar = await api('kandidat.daftar'); if (k.hidup()) gambarTabel(); };
@@ -109,7 +109,7 @@
       },
       buatMassal: t => U.jalan(t, async () => {
         const f = U.form(document.getElementById('formM'));
-        const r = await api('undangan.massal', { jadwal: U.dariTanggalInput(f.jadwal), idBidang: f.idBidang, metodeInterview: f.metodeInterview, baris: barisTempel() });
+        const r = await api('undangan.massal', { jadwal: U.dariTanggalInput(f.jadwal), idBidang: f.idBidang, baris: barisTempel() });
         tautan = r.dibuat;
         document.querySelector('#formM [name=teks]').value = r.ditolak.map(x => x.nama + '\t' + x.hp).join('\n');
         document.getElementById('pratinjau').innerHTML = r.ditolak.length ? alert(r.ditolak.length + ' baris belum dibuat: ' + r.ditolak.map(x => E(x.nama || '(tanpa nama)') + ' — ' + E(x.alasan)).join('; ') + '. Baris itu tetap ada di kotak untuk diperbaiki.') : '';
@@ -145,7 +145,7 @@
       const total = berlaku.reduce((a, s) => a + s.bobot, 0);
       const komp = Array.from(new Set(dataW.soal.map(s => s.kompetensi)));
       return card(field('Tampilkan soal untuk', select('bidangW', dataW.bidang.map(b => [b.id, b.nama + ' (' + dataW.soal.filter(s => s.idBidang === b.id).length + ')']), bidangW, 'id="pilihBidangW"')) +
-        U.alert('Kandidat Offline/Hybrid mendapat soal <strong>umum</strong> ditambah soal khusus bidangnya. Skor butir = skor ÷ skala maks; total = rata-rata berbobot. Soal kritis K3 bernilai ' + Aplikasi.awal.set.batas.q1 + '/5 ke bawah (atau setara) menggugurkan. Soal kandidat dibekukan saat pertama dinilai, jadi mengubah soal di sini tidak mengubah hasil lama.', NETRAL, 'info'), 'Soal Interview Offline') +
+        U.alert('Setiap kandidat mendapat soal <strong>umum</strong> ditambah soal khusus bidangnya. Skor butir = skor ÷ skala maks; total = rata-rata berbobot. Soal kritis K3 bernilai ' + Aplikasi.awal.set.batas.q1 + '/5 ke bawah (atau setara) menggugurkan. Soal kandidat dibekukan saat pertama dinilai, jadi mengubah soal di sini tidak mengubah hasil lama.', NETRAL, 'info'), 'Soal Interview Offline') +
         '<datalist id="daftarKomp">' + komp.map(x => '<option value="' + E(x) + '">').join('') + '</datalist>' +
         card(formW({}, 'baru'), 'Tambah Soal') +
         (tampil.length ? tampil.map((s, i) => '<details class="' + CARD + ' p-4"><summary class="cursor-pointer flex items-start gap-3 min-h-[44px]"><strong class="font-mono">' + s.nomor + '</strong><span class="flex-1 min-w-0 font-body text-body-lg">' + E(s.pertanyaan) + '</span><span class="flex flex-wrap gap-1.5 justify-end">' + badge(s.kompetensi, s.kritis ? WARN : NETRAL) + badge('Bobot ' + s.bobot + (total ? ' · ' + String(Math.round(s.bobot / total * 10000) / 100).replace('.', ',') + '%' : ''), NETRAL) + badge('Skala 1–' + s.skalaMaks, NETRAL) + (s.kritis ? badge('Kritis', WARN) : '') + '</span></summary><div class="mt-3">' + formW(s, s.idSoal) + '</div></details>').join('') : U.alert('Belum ada soal untuk pilihan ini.', NETRAL, 'info'));
