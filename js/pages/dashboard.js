@@ -1,10 +1,11 @@
-/* Interview Kandidat v2.0 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
+/* Interview Kandidat v2.1 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
 (function () {
   const { E, btn, badge, badgeRek, badgeStatus, card, field, input, select, table, bar, pct, icon, CARD, LINE, HEAD, MUTED } = U;
   const STATUS = ['Pending', 'Disetujui', 'Cadangan', 'Ditolak'];
   const REK = ['Sangat Direkomendasikan', 'Direkomendasikan', 'Dipertimbangkan', 'Belum Direkomendasikan', 'Belum Lolos K3'];
   const rata = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const urut = (a, b) => (a.peringkat || 1e9) - (b.peringkat || 1e9) || (a.no < b.no ? -1 : 1);
+  const gabT = () => Number((Aplikasi.awal.set.gabungan || {}).tertulis) || 0;   /* v2.1: bobot Wawancara Tertulis (0 = kolom disembunyikan) */
   const urutBidang = rows => { const ids = Aplikasi.awal.bidang.map(b => b.id).concat(''); return rows.slice().sort((a, b) => ids.indexOf(a.idBidang) - ids.indexOf(b.idBidang) || urut(a, b)); };
 
   function kpi(label, nilai, catatan, ic, jenis) {
@@ -14,8 +15,8 @@
   window.kpiKartu = kpi;
 
   function eksporExcel(rows) {
-    const kepala = ['Bidang', 'Peringkat', 'Nomor', 'Status Tahap', 'Keterangan Tahap', 'Status Online', 'Status Offline', 'K3 (online)', 'Teknis (online)', 'Sikap (online)', 'Nilai Interview Online', 'Nilai Interview Offline', 'Nilai Akhir', 'Rekomendasi', 'Status Keputusan', 'Status Proses'];
-    const baris = urutBidang(rows).map(r => [Aplikasi.namaBidang(r.idBidang), r.peringkat || '-', r.no, r.statusTahap || 'Belum Dinilai', r.ketTahap || '-', r.statusOnline || '-', r.statusOffline || '-', pct(r.k3, 2), pct(r.teknis, 2), pct(r.sikap, 2), pct(r.online, 2), pct(r.offline, 2), pct(r.total, 2), r.rekomendasi, r.statusKeputusan, r.statusProses]);
+    const kepala = ['Bidang', 'Peringkat', 'Nomor', 'Status Tahap', 'Keterangan Tahap', 'Status Online', 'Status Offline', 'Status Wawancara Tertulis', 'K3 (online)', 'Teknis (online)', 'Sikap (online)', 'Nilai Interview Online', 'Nilai Wawancara Tertulis', 'Nilai Interview Offline', 'Nilai Akhir', 'Rekomendasi', 'Status Keputusan', 'Status Proses'];
+    const baris = urutBidang(rows).map(r => [Aplikasi.namaBidang(r.idBidang), r.peringkat || '-', r.no, r.statusTahap || 'Belum Dinilai', r.ketTahap || '-', r.statusOnline || '-', r.statusOffline || '-', r.statusTertulis || 'Belum Dinilai', pct(r.k3, 2), pct(r.teknis, 2), pct(r.sikap, 2), pct(r.online, 2), pct(r.tertulis, 2), pct(r.offline, 2), pct(r.total, 2), r.rekomendasi, r.statusKeputusan, r.statusProses]);
     U.unduh('Rekap_Interview_Kandidat_' + new Date().toISOString().slice(0, 10) + '.xlsx', XLSXKecil.buat([{ nama: 'Rekap & Peringkat', baris: [kepala].concat(baris) }]));
   }
   window.eksporExcel = eksporExcel;
@@ -23,7 +24,7 @@
   Halaman.dashboard = async k => {
     const rows = (await api('dashboard.ringkasan')).baris;
     if (!k.hidup()) return;
-    k.kepala('Dashboard Rekrutmen & Peringkat', 'Peringkat per bidang berdasarkan nilai akhir. Online: K3 ' + Aplikasi.awal.set.bobot.k3 + '%, Teknis ' + Aplikasi.awal.set.bobot.teknis + '%, Sikap ' + Aplikasi.awal.set.bobot.sikap + '%. Nilai akhir akumulatif 2 tahap = online × ' + Aplikasi.awal.set.gabungan.online + '% + offline × ' + Aplikasi.awal.set.gabungan.offline + '% (tahap yang belum diikuti = 0).', btn('Ekspor Excel', { ic: 'download', act: 'ekspor' }));
+    k.kepala('Dashboard Rekrutmen & Peringkat', 'Peringkat per bidang berdasarkan nilai akhir. Online: K3 ' + Aplikasi.awal.set.bobot.k3 + '%, Teknis ' + Aplikasi.awal.set.bobot.teknis + '%, Sikap ' + Aplikasi.awal.set.bobot.sikap + '%. Nilai akhir akumulatif ' + (gabT() > 0 ? '3' : '2') + ' tahap = online × ' + Aplikasi.awal.set.gabungan.online + '% + ' + (gabT() > 0 ? 'tertulis × ' + gabT() + '% + ' : '') + 'offline × ' + Aplikasi.awal.set.gabungan.offline + '% (tahap yang belum diikuti = 0).', btn('Ekspor Excel', { ic: 'download', act: 'ekspor' }));
     k.aksi.ekspor = () => eksporExcel(rows);
     if (!rows.length) return k.tampil(U.keadaan('Belum ada kandidat', 'inbox', 'Tambahkan kandidat atau buat undangan massal.', btn('Tambah Kandidat', { jenis: 'accent', ic: 'person_add', href: '#/kandidat' }), true));
     const dinilai = rows.filter(r => r.total !== null || r.gugur), gugur = rows.filter(r => r.gugur).length;
@@ -53,9 +54,9 @@
       const potong = cocok.slice((halaman - 1) * PER, halaman * PER);
       const grup = [];
       potong.forEach(r => { let g = grup.find(x => x.id === r.idBidang); if (!g) grup.push(g = { id: r.idBidang, isi: [] }); g.isi.push(r); });
-      document.getElementById('tabel').innerHTML = (grup.map(g => '<h3 class="px-4 py-3 font-headline text-title-md border-t ' + LINE + '">' + E(Aplikasi.namaBidang(g.id)) + '</h3>' + table(['Peringkat', 'Nomor', 'Status tahap', 'K3', 'Online', 'Offline', 'Nilai Akhir', 'Rekomendasi', 'Keputusan', 'Aksi'], g.isi.map(r => ({
+      document.getElementById('tabel').innerHTML = (grup.map(g => '<h3 class="px-4 py-3 font-headline text-title-md border-t ' + LINE + '">' + E(Aplikasi.namaBidang(g.id)) + '</h3>' + table(['Peringkat', 'Nomor', 'Status tahap', 'K3', 'Online'].concat(gabT() > 0 ? ['Tertulis'] : [], ['Offline', 'Nilai Akhir', 'Rekomendasi', 'Keputusan', 'Aksi']), g.isi.map(r => ({
         kelas: r.gugur ? 'bg-knockout-container/60 dark:bg-dark-error-container/40' : '',
-        sel: ['<strong>' + (r.peringkat ? '#' + r.peringkat : '-') + '</strong>', '<span class="font-mono text-mono-md whitespace-nowrap">' + E(r.no) + '</span>', TahapInterview.badgeKelengkapan(r.statusTahap, r.ketTahap), pct(r.k3, 0), pct(r.online, 2), pct(r.offline, 2), '<strong>' + pct(r.total, 2) + '</strong>', badgeRek(r.rekomendasi), badgeStatus(r.statusKeputusan), btn('Tinjau', { href: (r.statusOnline === 'Selesai' && r.statusOffline !== 'Selesai' ? '#/wawancara/' : '#/penilaian/') + r.no })]
+        sel: ['<strong>' + (r.peringkat ? '#' + r.peringkat : '-') + '</strong>', '<span class="font-mono text-mono-md whitespace-nowrap">' + E(r.no) + '</span>', TahapInterview.badgeKelengkapan(r.statusTahap, r.ketTahap), pct(r.k3, 0), pct(r.online, 2)].concat(gabT() > 0 ? [pct(r.tertulis, 2)] : [], [pct(r.offline, 2), '<strong>' + pct(r.total, 2) + '</strong>', badgeRek(r.rekomendasi), badgeStatus(r.statusKeputusan), btn('Tinjau', { href: (r.statusOnline === 'Selesai' && r.statusOffline !== 'Selesai' ? '#/wawancara/' : '#/penilaian/') + r.no })])
       })))).join('') || '<p class="p-4 font-body text-body-md ' + MUTED + '">Tidak ada yang cocok dengan saringan.</p>') +
         '<div class="p-4 flex flex-wrap items-center justify-between gap-2 border-t ' + LINE + '"><span class="font-body text-body-md ' + MUTED + '">Halaman ' + halaman + ' dari ' + jml + ' · ' + cocok.length + ' kandidat</span><div class="flex gap-2">' + btn('Sebelumnya', { act: 'hal', arg: -1, mati: halaman <= 1 }) + btn('Berikutnya', { act: 'hal', arg: 1, mati: halaman >= jml }) + '</div></div>';
     }
@@ -75,13 +76,13 @@
       const dipilih = pilihan[r.no] || r.statusKeputusan;
       const opsi = [['Pending', 'hourglass_empty'], ['Disetujui', 'check_circle'], ['Cadangan', 'bookmark'], ['Ditolak', 'cancel']].map(([s, ic]) => {
         if (r.gugur && (s === 'Disetujui' || s === 'Cadangan')) return btn(s, { mati: true, ic: 'lock', label: s + ' terkunci' });
-        if (!r.lengkap && (s === 'Disetujui' || s === 'Cadangan')) return btn(s, { mati: true, ic: 'lock', label: s + ' terkunci sampai lengkap 2 tahap' });
+        if (!r.lengkap && (s === 'Disetujui' || s === 'Cadangan')) return btn(s, { mati: true, ic: 'lock', label: s + ' terkunci sampai semua tahap lengkap' });
         return '<button type="button" aria-pressed="' + (dipilih === s) + '" data-act="pilih" data-arg="' + E(r.no + '|' + s) + '" class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2 rounded font-label text-label-md ' + (dipilih === s ? 'bg-forest-green text-light-on-primary' : 'border ' + LINE) + '">' + icon(ic, 'text-title-md') + s + '</button>';
       }).join('');
       return '<article class="' + CARD + (r.gugur ? ' !border-knockout-red' : '') + ' p-4 flex flex-col gap-3 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><span class="font-mono text-mono-md">' + E(r.no) + '</span>' + badgeRek(r.rekomendasi) + '</div><p class="font-body text-body-md ' + MUTED + '">' + E(Aplikasi.namaBidang(r.idBidang)) + ' · Peringkat ' + (r.peringkat ? '#' + r.peringkat : '-') + '</p>' +
-        '<div class="grid grid-cols-4 gap-2 text-center">' + [['K3', r.k3, 0], ['Online', r.online, 1], ['Offline', r.offline, 1], ['Akhir', r.total, 2]].map(x => '<div class="p-2 rounded ' + U.LOW + '"><p class="font-label text-label-sm">' + x[0] + '</p><p class="font-mono text-mono-md">' + pct(x[1], x[2]) + '</p></div>').join('') + '</div>' +
+        '<div class="grid ' + (gabT() > 0 ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-4') + ' gap-2 text-center">' + [['K3', r.k3, 0], ['Online', r.online, 1]].concat(gabT() > 0 ? [['Tertulis', r.tertulis, 1]] : [], [['Offline', r.offline, 1], ['Akhir', r.total, 2]]).map(x => '<div class="p-2 rounded ' + U.LOW + '"><p class="font-label text-label-sm">' + x[0] + '</p><p class="font-mono text-mono-md">' + pct(x[1], x[2]) + '</p></div>').join('') + '</div>' +
         '<div class="flex flex-wrap gap-1">' + TahapInterview.badgeKelengkapan(r.statusTahap, r.ketTahap) + '</div>' +
-        (!r.gugur && !r.lengkap ? U.alert(E(r.ketTahap) + '. Disetujui dan Cadangan terbuka setelah Interview Online dan Offline selesai dinilai.', U.NETRAL, 'info') : '') +
+        (!r.gugur && !r.lengkap ? U.alert(E(r.ketTahap) + (gabT() > 0 ? '. Disetujui dan Cadangan terbuka setelah semua tahap berbobot selesai dinilai.' : '. Disetujui dan Cadangan terbuka setelah Interview Online dan Offline selesai dinilai.'), U.NETRAL, 'info') : '') +
         (r.gugur ? U.alert('Belum Lolos K3: Disetujui dan Cadangan terkunci di server. Tidak ada pengecualian.', 'bg-knockout-container text-on-knockout-container', 'gpp_bad') : '') +
         '<div class="grid grid-cols-2 gap-2">' + opsi + '</div>' + field('Alasan keputusan', input('alasan', alasan[r.no] || '', 'text', 'data-no="' + E(r.no) + '" placeholder="Wajib bila Ditolak atau Cadangan"')) +
         '<div class="flex flex-wrap gap-2">' + btn('Laporan Final', { ic: 'description', href: '#/dokumen/final:' + r.no }) + btn('Simpan Keputusan', { jenis: 'primary', ic: 'save', act: 'simpan', arg: r.no }) + '</div></article>';

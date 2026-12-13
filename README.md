@@ -1,4 +1,4 @@
-# Interview Kandidat v2.0 — [FRONTEND → Repo GitHub Privat / Cloudflare Pages]
+# Interview Kandidat v2.1 — [FRONTEND → Repo GitHub Privat / Cloudflare Pages]
 
 Situs statis tanpa proses build (Cloudflare: build command `exit 0`, output `/`).
 Isi `js/config.js` (URL Web App dan Client ID; keduanya bukan rahasia).

@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.0 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
+/* Interview Kandidat v2.1 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, area, table, alert, icon, pct, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
   const aspek = n => n <= 2 ? 'K3' : n >= 9 ? 'Sikap' : 'Teknis';
@@ -70,7 +70,7 @@
         (ubah ? btn('Buat Catatan (AI)', { ic: 'edit_note', act: 'catatanAi', penuh: true }) + btn('Simpan Nilai', { jenis: 'primary', ic: 'save', act: 'simpan', penuh: true, mati: !siapDinilai() }) : '') +
         '<p class="font-body text-body-md ' + MUTED + '">Angka di layar adalah pratinjau. Skor resmi dihitung server. Mengubah nilai setelah keputusan mengembalikan status ke Pending.</p></aside>';
       const ak = d.akhir;
-      const infoMetode = ak ? alert('Nilai akhir akumulatif 2 tahap: ' + E(PratinjauWawancara.rumus(ak.online.total, ak.offline.total, ak.bobot, ak.nilai)) + ' · <strong>' + E(ak.tahap.ket) + '</strong> · ' + E(ak.rekomendasi) + '.', NETRAL, 'info') : '';
+      const infoMetode = ak ? alert('Nilai akhir akumulatif ' + (Number(ak.bobot.tertulis) > 0 ? '3' : '2') + ' tahap: ' + E(PratinjauWawancara.rumus(ak.online.total, ak.offline.total, ak.bobot, ak.nilai, ak.tertulis ? ak.tertulis.total : null)) + ' · <strong>' + E(ak.tahap.ket) + '</strong> · ' + E(ak.rekomendasi) + '.', NETRAL, 'info') : '';
       k.tampil(pemilih(daftar, no, 'penilaian') + kepala + infoMetode + (siapDinilai() ? '' : alert('Kandidat belum mengirim jawaban. Penilaian dibuka setelah tes terkirim.')) + '<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"><div class="xl:col-span-8 flex flex-col gap-4 min-w-0">' + (d.soal.length ? d.soal.map(soalHtml).join('') : alert('Soal bidang ini belum lengkap.')) + '</div>' + panel + '</div>');
       pasangPemilih();
       document.getElementById('catatan').addEventListener('input', e => { catatan = e.target.value; });

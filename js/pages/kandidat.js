@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.0 — kandidat, jadwal, undangan massal, WhatsApp, impor/ekspor Excel-CSV, bank soal, bidang baru AI */
+/* Interview Kandidat v2.1 — kandidat, jadwal, undangan massal, WhatsApp, impor/ekspor Excel-CSV, bank soal, bidang baru AI */
 (function () {
   const { E, btn, badge, card, field, input, area, select, table, alert, CARD, LINE, MUTED, OK, WARN, NETRAL } = U;
   const PROSES = ['Terdaftar', 'Diundang', 'Sedang Tes', 'Menunggu Tanda Tangan', 'Lembar Diunggah', 'Terkirim', 'Dinilai', 'Diputuskan'];
@@ -85,13 +85,13 @@
         table(['Baris', 'Nama', 'NIK', 'No HP', 'Email', 'Posisi', 'Pemeriksaan'], cek.baris.map(x => ({ kelas: x.status === 'siap' ? '' : 'bg-warning-container/30', sel: [x.baris + 1, E(x.data.nama || '-'), '<span class="font-mono text-mono-sm">' + E(x.data.nik || sumberImpor[x.baris - 1].nik || '-') + '</span>', '<span class="font-mono text-mono-sm">' + E(x.data.hp || sumberImpor[x.baris - 1].hp || '-') + '</span>', '<span class="break-all">' + E(x.data.email || '-') + '</span>', E(x.data.posisi || '-'), badge(GAYA_CEK[x.status][1], GAYA_CEK[x.status][0]) + (x.pesan ? '<span class="block font-body text-body-md mt-1">' + E(x.pesan) + '</span>' : '')] }))) +
         '<div class="flex flex-wrap justify-end gap-2">' + btn('Batal', { act: 'batalImpor' }) + btn('Simpan ' + rg.siap + ' Baris Siap', { jenis: 'accent', ic: 'upload', act: 'simpanImpor', mati: !rg.siap }) + '</div>';
     }
-    const LABEL_EKSPOR = [['noKandidat', 'Nomor Kandidat'], ['nama', 'Nama'], ['nik', 'NIK'], ['hp', 'No HP'], ['email', 'Email'], ['pendidikan', 'Pendidikan'], ['pengalaman', 'Pengalaman'], ['domisili', 'Domisili'], ['posisi', 'Posisi'], ['bidang', 'Bidang'], ['lowongan', 'Lowongan'], ['sumber', 'Sumber'], ['statusAlur', 'Status Alur'], ['statusTahap', 'Status Tahap'], ['online', 'Nilai Interview Online'], ['offline', 'Nilai Interview Offline'], ['nilaiAkhir', 'Nilai Akhir'], ['rekomendasi', 'Rekomendasi'], ['statusKeputusan', 'Status Keputusan'], ['jadwalOffline', 'Jadwal Offline'], ['dibuatPada', 'Dibuat Pada']];
+    const LABEL_EKSPOR = [['noKandidat', 'Nomor Kandidat'], ['nama', 'Nama'], ['nik', 'NIK'], ['hp', 'No HP'], ['email', 'Email'], ['pendidikan', 'Pendidikan'], ['pengalaman', 'Pengalaman'], ['domisili', 'Domisili'], ['posisi', 'Posisi'], ['bidang', 'Bidang'], ['lowongan', 'Lowongan'], ['sumber', 'Sumber'], ['statusAlur', 'Status Alur'], ['statusTahap', 'Status Tahap'], ['online', 'Nilai Interview Online'], ['tertulis', 'Nilai Wawancara Tertulis'], ['offline', 'Nilai Interview Offline'], ['nilaiAkhir', 'Nilai Akhir'], ['rekomendasi', 'Rekomendasi'], ['statusKeputusan', 'Status Keputusan'], ['jadwalOffline', 'Jadwal Offline'], ['dibuatPada', 'Dibuat Pada']];
     function gambarTabel() {
       const f = U.form(document.getElementById('saring')), q = f.cari.toLowerCase();
       const cocok = daftar.filter(p => (!q || (p.nama + ' ' + p.noKandidat).toLowerCase().includes(q)) && (!f.bidang || p.idBidang === f.bidang) && (!f.status || p.statusProses === f.status) && (!f.alur || p.statusAlur === f.alur));
       const jml = Math.max(1, Math.ceil(cocok.length / 20)); halaman = Math.min(halaman, jml);
       document.getElementById('tabelK').innerHTML = table(['Nomor', 'Nama', 'Bidang', 'Jadwal tes', 'Status tahap', 'Status', 'Aksi'], cocok.slice((halaman - 1) * 20, halaman * 20).map(p => ['<span class="font-mono text-mono-md whitespace-nowrap">' + E(p.noKandidat) + '</span>', E(p.nama), E(Aplikasi.pendek(p.idBidang)), U.tgl(p.jadwal),
-        '<div class="flex flex-wrap gap-1">' + TahapInterview.badgeKelengkapan(p.statusTahap, p.ketTahap) + TahapInterview.badgeTahap('Online', p.statusOnline) + TahapInterview.badgeTahap('Offline', p.statusOffline) + '</div>',
+        '<div class="flex flex-wrap gap-1">' + TahapInterview.badgeKelengkapan(p.statusTahap, p.ketTahap) + TahapInterview.badgeTahap('Online', p.statusOnline) + TahapInterview.badgeTahap('Offline', p.statusOffline) + (Number((Aplikasi.awal.set.gabungan || {}).tertulis) > 0 || (p.statusTertulis && p.statusTertulis !== 'Belum Dinilai') ? TahapInterview.badgeTahap('Tertulis', p.statusTertulis === 'Selesai' ? 'Selesai' : p.statusTertulis && p.statusTertulis !== 'Belum Dinilai' ? 'Proses' : 'Belum Dinilai') : '') + '</div>',
         '<div class="flex flex-wrap gap-1">' + badge(p.dibatalkan ? 'Tautan dibatalkan' : p.statusProses, p.terkirim ? OK : (p.dibatalkan ? WARN : NETRAL)) + U.badgeAlur(p.statusAlur) + '</div>',
         '<div class="flex flex-wrap gap-1.5">' + aksiBaris(p) + '</div>']), 'Belum ada kandidat.') +
         (jml > 1 ? '<div class="flex flex-wrap items-center justify-between gap-2"><span class="font-body text-body-md ' + MUTED + '">Halaman ' + halaman + ' dari ' + jml + '</span><div class="flex gap-2">' + btn('Sebelumnya', { act: 'hal', arg: -1, mati: halaman <= 1 }) + btn('Berikutnya', { act: 'hal', arg: 1, mati: halaman >= jml }) + '</div></div>' : '');
@@ -189,7 +189,7 @@
         const f = U.form(document.getElementById('fEkspor'));
         const r = await api('kandidat.ekspor', f);
         if (!r.baris.length) throw new Error('Tidak ada data pada saringan ini.');
-        const nilai = (x, k) => ['online', 'offline', 'nilaiAkhir'].includes(k) ? (x[k] === null || x[k] === undefined || x[k] === '' ? '-' : U.pct(x[k], 2)) : k === 'dibuatPada' ? U.tgl(x[k]) : x[k];
+        const nilai = (x, k) => ['online', 'tertulis', 'offline', 'nilaiAkhir'].includes(k) ? (x[k] === null || x[k] === undefined || x[k] === '' ? '-' : U.pct(x[k], 2)) : k === 'dibuatPada' ? U.tgl(x[k]) : x[k];
         const isi = [LABEL_EKSPOR.map(x => x[1])].concat(r.baris.map(x => LABEL_EKSPOR.map(([k]) => nilai(x, k))));
         const nama = 'Data_Kandidat_' + new Date().toISOString().slice(0, 10);
         if (jenisB === 'csv') U.unduh(nama + '.csv', XLSXKecil.csv(isi));
@@ -213,6 +213,8 @@
       const opsiB = (dataW ? dataW.bidang : []).map(b => [b.id, b.nama]);
       return '<form class="flex flex-col gap-3" data-w="' + E(id) + '"><div class="grid grid-cols-1 md:grid-cols-3 gap-3">' + field('Berlaku untuk', select('idBidang', opsiB, s.idBidang || bidangW)) + field('Kompetensi', input('kompetensi', s.kompetensi, 'text', 'maxlength="60" placeholder="Contoh: K3 & Keselamatan" list="daftarKomp"')) + field('Nomor urut', input('nomor', s.nomor || '', 'number', 'min="1" max="999" placeholder="Otomatis"')) + '</div>' +
         field('Pertanyaan wawancara', area('pertanyaan', s.pertanyaan, 2, 'maxlength="600"')) + field('Kunci jawaban ideal / indikator penilaian', area('indikator', s.indikator, 4, 'maxlength="1500" placeholder="Ideal (5): ... Cukup (3): ... Rendah (1-2): ..."')) +
+        field('Kata kunci wajib (rubrik Wawancara Tertulis)', input('kataKunci', s.kataKunci || '', 'text', 'maxlength="500" placeholder="mis. APD, masker, lapor mandor"'), 'Dipisah koma. Dipakai AI sebagai acuan saat menilai lembar tertulis.') +
+        field('Indikator red flag', input('redFlag', s.redFlag || '', 'text', 'maxlength="500" placeholder="mis. bekerja tanpa APD; menutupi kesalahan"'), 'Jawaban yang menunjukkan risiko K3 atau ketidakjujuran ditandai AI untuk dikonfirmasi HRD.') +
         '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">' + field('Skala skor maks', input('skalaMaks', s.skalaMaks || 5, 'number', 'min="3" max="10"')) + field('Bobot soal', input('bobot', s.bobot || 10, 'number', 'min="1" max="100"')) +
         '<label class="inline-flex items-center gap-2 min-h-[44px] font-label text-label-md"><input type="checkbox" name="wajib"' + (s.wajib === false ? '' : ' checked') + ' class="w-5 h-5 rounded text-forest-green">Wajib dinilai</label><label class="inline-flex items-center gap-2 min-h-[44px] font-label text-label-md"><input type="checkbox" name="kritis"' + (s.kritis ? ' checked' : '') + ' class="w-5 h-5 rounded text-forest-green">Kritis K3</label></div>' +
         '<div class="flex flex-wrap items-center justify-between gap-2"><span class="font-mono text-mono-sm ' + MUTED + '">' + (s.versi ? 'Versi ' + s.versi : 'Soal baru') + '</span><div class="flex flex-wrap gap-2">' + (id !== 'baru' ? btn('Nonaktifkan', { ic: 'visibility_off', act: 'wNonaktif', arg: id }) : '') + btn(id === 'baru' ? 'Tambah Soal' : 'Simpan Perubahan', { jenis: 'primary', ic: 'save', act: 'wSimpan', arg: id }) + '</div></div></form>';
@@ -264,7 +266,7 @@
       wMuat: t => U.jalan(t, async () => { await muatW(); gambar('offline'); }),
       wSimpan: (t, id) => U.jalan(t, async () => {
         const el = k.isi.querySelector('form[data-w="' + id + '"]'), f = U.form(el);
-        await api('wawancara.soalSimpan', { idSoal: id === 'baru' ? '' : id, idBidang: f.idBidang, kompetensi: f.kompetensi, pertanyaan: f.pertanyaan, indikator: f.indikator, nomor: f.nomor ? Number(f.nomor) : '', skalaMaks: Number(f.skalaMaks), bobot: Number(f.bobot), wajib: f.wajib, kritis: f.kritis });
+        await api('wawancara.soalSimpan', { idSoal: id === 'baru' ? '' : id, idBidang: f.idBidang, kompetensi: f.kompetensi, pertanyaan: f.pertanyaan, indikator: f.indikator, kataKunci: f.kataKunci, redFlag: f.redFlag, nomor: f.nomor ? Number(f.nomor) : '', skalaMaks: Number(f.skalaMaks), bobot: Number(f.bobot), wajib: f.wajib, kritis: f.kritis });
         bidangW = f.idBidang; await muatW(); gambar('offline');
       }, id === 'baru' ? 'Soal ditambahkan.' : 'Soal disimpan sebagai versi baru.'),
       wNonaktif: async (t, id) => {

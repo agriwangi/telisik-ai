@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.0 — Lowongan & Rekrutmen: lowongan kerja + pembuat iklan AI, verifikasi lamaran -> undangan Interview Online otomatis,
+/* Interview Kandidat v2.1 — Lowongan & Rekrutmen: lowongan kerja + pembuat iklan AI, verifikasi lamaran -> undangan Interview Online otomatis,
    slot & jadwal Interview Offline. Setiap tombol mengikuti izin peran; server memeriksa ulang izin di setiap aksi. */
 (function () {
   const { E, btn, badge, card, field, input, area, select, table, alert, icon, CARD, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;

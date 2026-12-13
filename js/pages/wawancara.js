@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.0 — Interview Offline (tatap muka): jawaban kandidat per butir, saran skor AI (ditinjau pewawancara), rekap otomatis, nilai akhir akumulatif 2 tahap.
+/* Interview Kandidat v2.1 — Interview Offline (tatap muka): jawaban kandidat per butir, saran skor AI (ditinjau pewawancara), rekap otomatis, nilai akhir akumulatif 2 tahap.
    Angka di layar hanya pratinjau; skor resmi dihitung server dengan aturan yang sama. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, input, area, alert, pct, icon, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
@@ -7,7 +7,9 @@
   /* status per tahap (Belum Dinilai / Proses / Selesai) dan status kelengkapan 2 tahap */
   const badgeTahap = (label, s) => badge(label + ': ' + s, warnaStatus(s), s === 'Selesai' ? 'check_circle' : s === 'Proses' ? 'pending' : 'radio_button_unchecked');
   const TAHAP = { 'Lengkap 2 Tahap': [OK, 'check_circle'], 'Online Saja': [WARN, 'pending'], 'Offline Saja': [WARN, 'pending'], 'Belum Dinilai': [NETRAL, 'radio_button_unchecked'] };
-  const badgeKelengkapan = (label, ket) => { const t = TAHAP[label] || TAHAP['Belum Dinilai']; return '<span title="' + E(ket || label) + '">' + badge(label || 'Belum Dinilai', t[0], t[1]) + '</span>'; };
+  /* v2.1: label 3 komponen ("Lengkap 3 Tahap", "Belum Lengkap (1/3)") memakai gaya yang sama */
+  const gayaTahap = label => TAHAP[label] || (/^Lengkap/.test(label || '') ? TAHAP['Lengkap 2 Tahap'] : /^Belum Lengkap/.test(label || '') ? TAHAP['Online Saja'] : TAHAP['Belum Dinilai']);
+  const badgeKelengkapan = (label, ket) => { const t = gayaTahap(label); return '<span title="' + E(ket || label) + '">' + badge(label || 'Belum Dinilai', t[0], t[1]) + '</span>'; };
   const kodeTahap = (on, off) => on && off ? 'Lengkap' : on ? 'Online' : off ? 'Offline' : 'Belum';
   const LABEL_TAHAP = { Lengkap: 'Lengkap 2 Tahap', Online: 'Online Saja', Offline: 'Offline Saja', Belum: 'Belum Dinilai' };
   const KET_TAHAP = { Lengkap: 'Lengkap — Online & Offline', Online: 'Belum Lengkap — Menunggu Interview Offline', Offline: 'Belum Lengkap — Menunggu Interview Online', Belum: 'Belum Dinilai — Menunggu Interview Online & Offline' };
@@ -36,19 +38,33 @@
   }
   /* salinan aturan server (nilaiAkumulatif_ + hitungAkhir_): Nilai Akhir = Online x bobot + Offline x bobot.
      Tahap yang belum selesai bernilai 0, tidak dinormalisasi menjadi 100%. Dihitung dalam satuan 1/10000 lalu dibulatkan sekali. */
-  function nilaiAkumulatif(onTotal, offTotal, gab) {
-    if (onTotal === null && offTotal === null) return null;
-    const on = Math.round((onTotal || 0) * 10000), off = Math.round((offTotal || 0) * 10000);
-    return Math.round((Number(gab.online) * on + Number(gab.offline) * off) / 100) / 10000;
+  /* v2.1: komponen ketiga "Wawancara Tertulis (Massal)" ikut dihitung hanya bila bobotnya > 0 (bawaan 0 = persis v2.0) */
+  function nilaiAkumulatif(onTotal, offTotal, gab, tulTotal) {
+    const bt = Number(gab.tertulis) || 0;
+    if (!(bt > 0) || tulTotal === undefined) tulTotal = null;
+    if (onTotal === null && offTotal === null && tulTotal === null) return null;
+    const on = Math.round((onTotal || 0) * 10000), off = Math.round((offTotal || 0) * 10000), tul = Math.round((tulTotal || 0) * 10000);
+    return Math.round((Number(gab.online) * on + Number(gab.offline) * off + bt * tul) / 100) / 10000;
   }
-  function hitungAkhir(on, off, gab, set) {
-    const kode = kodeTahap(on.total !== null, off.total !== null), gugur = !!(on.gugur || off.gugur), nilai = nilaiAkumulatif(on.total, off.total, gab);
-    return { nilai, gugur, lengkap: kode === 'Lengkap', tahap: { kode, label: LABEL_TAHAP[kode], ket: KET_TAHAP[kode] }, rekomendasi: gugur ? 'Belum Lolos K3' : nilai === null ? 'Belum Lengkap' : labelRek(nilai, set) };
+  const NAMA_TAHAP = { online: 'Interview Online', tertulis: 'Wawancara Tertulis', offline: 'Interview Offline' };
+  function statusTahap(onS, offS, tulS, gab) {
+    if (!(Number(gab.tertulis) > 0)) { const kode = kodeTahap(onS, offS); return { kode, label: LABEL_TAHAP[kode], ket: KET_TAHAP[kode] }; }
+    const sel = { online: onS, tertulis: tulS, offline: offS }, wajib = ['online', 'tertulis', 'offline'].filter(x => Number(gab[x]) > 0);
+    const sudah = wajib.filter(x => sel[x]), kurang = wajib.filter(x => !sel[x]), nama = a => a.map(x => NAMA_TAHAP[x]).join(' & ');
+    if (!kurang.length) return { kode: 'Lengkap', label: 'Lengkap ' + wajib.length + ' Tahap', ket: 'Lengkap — ' + nama(wajib) };
+    if (!onS && !offS && !tulS) return { kode: 'Belum', label: 'Belum Dinilai', ket: 'Belum Dinilai — Menunggu ' + nama(kurang) };
+    return { kode: 'Sebagian', label: 'Belum Lengkap (' + sudah.length + '/' + wajib.length + ')', ket: 'Belum Lengkap — Menunggu ' + nama(kurang) };
+  }
+  function hitungAkhir(on, off, gab, set, tul) {
+    tul = tul || { total: null, gugur: false };
+    const ikutT = Number(gab.tertulis) > 0, tahap = statusTahap(on.total !== null, off.total !== null, tul.total !== null, gab);
+    const gugur = !!(on.gugur || off.gugur || (ikutT && tul.gugur)), nilai = nilaiAkumulatif(on.total, off.total, gab, tul.total);
+    return { nilai, gugur, lengkap: tahap.kode === 'Lengkap', tahap, rekomendasi: gugur ? 'Belum Lolos K3' : nilai === null ? 'Belum Lengkap' : labelRek(nilai, set) };
   }
   /* rincian rumus untuk layar & cetak: "(Online 80,00% × 50%) + (Offline 0,00% × 50%) = 40,00%" */
   const persen = x => (x === null || x === undefined ? 0 : x * 100).toFixed(2).replace('.', ',') + '%';
-  const rumus = (on, off, gab, nilai) => '(Online ' + persen(on) + ' × ' + gab.online + '%) + (Offline ' + persen(off) + ' × ' + gab.offline + '%) = ' + (nilai === null ? '–' : persen(nilai));
-  window.PratinjauWawancara = { hitungW, hitungAkhir, nilaiAkumulatif, rumus };
+  const rumus = (on, off, gab, nilai, tul) => '(Online ' + persen(on) + ' × ' + gab.online + '%) + ' + (Number(gab.tertulis) > 0 ? '(Tertulis ' + persen(tul) + ' × ' + gab.tertulis + '%) + ' : '') + '(Offline ' + persen(off) + ' × ' + gab.offline + '%) = ' + (nilai === null ? '–' : persen(nilai));
+  window.PratinjauWawancara = { hitungW, hitungAkhir, nilaiAkumulatif, rumus, statusTahap, labelRek };
   window.TahapInterview = { badgeTahap, badgeKelengkapan, LABEL_TAHAP, KET_TAHAP };
 
   const pemilih = (daftar, no) => '<div class="' + CARD + ' p-4">' + field('Kandidat', select('no', [['', 'Pilih kandidat']].concat(daftar.map(p => [p.noKandidat, p.noKandidat + ' · ' + p.nama + ' · ' + Aplikasi.pendek(p.idBidang) + ' · ' + (p.statusTahap || 'Belum Dinilai') + ' · Offline: ' + p.statusOffline])), no, 'id="pilihW"')) + '</div>';
@@ -73,18 +89,19 @@
     const bobotTotal = () => d.soal.reduce((a, s) => a + s.bobot, 0);
 
     function panelSkor() {
-      const h = hitungW(d.soal, nilai, set), on = d.akhir.online;
+      const h = hitungW(d.soal, nilai, set), on = d.akhir.online, tl = d.akhir.tertulis || { total: null, gugur: false, status: 'Belum Dinilai' };
       const off = { total: h.total, gugur: h.gugur };
-      const a = hitungAkhir({ total: on.total, gugur: on.gugur }, off, d.gabungan, set);
+      const a = hitungAkhir({ total: on.total, gugur: on.gugur }, off, d.gabungan, set, { total: tl.total, gugur: tl.gugur });
       const warna = x => x.gugur ? 'bg-knockout-red text-on-knockout-red' : x.total === null && x.nilai === undefined ? NETRAL : (x.nilai !== undefined ? x.nilai : x.total) === null ? NETRAL : (x.nilai !== undefined ? x.nilai : x.total) >= .7 ? OK : WARN;
       const bobot = d.gabungan;
       document.getElementById('progres').textContent = h.terisi + ' dari ' + h.jumlah + ' butir dinilai' + (h.wajibKosong.length ? ' · wajib belum dinilai: no. ' + h.wajibKosong.join(', ') : ' · semua butir wajib terisi');
       document.getElementById('skorW').innerHTML = '<div class="flex flex-col gap-2">' + h.kompetensi.map(x => '<div class="flex items-center justify-between gap-2 p-3 rounded ' + LOW + '"><span class="font-label text-label-md min-w-0">' + E(x.nama) + ' <span class="' + MUTED + '">(' + String(Math.round(x.bobot / bobotTotal() * 10000) / 100).replace('.', ',') + '%)</span></span><span class="font-mono text-mono-md tabular-nums shrink-0">' + pct(x.skor, 2) + '</span></div>').join('') + '</div>' +
         '<div class="p-4 rounded-md flex flex-col gap-1 ' + warna(off) + '" aria-live="polite"><span class="font-label text-label-md">Total Interview Offline</span><span id="totalW" class="font-headline text-headline-lg tabular-nums">' + pct(h.total, 2) + '</span><span class="font-label text-label-lg">' + h.rekomendasi + '</span>' + (h.gugur ? '<span class="font-body text-body-md">' + E(h.alasan) + '</span>' : '') + '</div>' +
-        '<div class="p-4 rounded-md border ' + LINE + ' flex flex-col gap-2"><span class="font-label text-label-md">Nilai Akhir Akumulatif 2 Tahap</span>' +
+        '<div class="p-4 rounded-md border ' + LINE + ' flex flex-col gap-2"><span class="font-label text-label-md">Nilai Akhir Akumulatif ' + (Number(bobot.tertulis) > 0 ? '3' : '2') + ' Tahap</span>' +
         '<div class="flex justify-between gap-2 font-body text-body-md"><span>Interview Online (' + bobot.online + '%)</span><span class="font-mono tabular-nums">' + (on.total === null ? '0,00% · belum' : pct(on.total, 2)) + (on.gugur ? ' · gugur' : '') + '</span></div>' +
+        (Number(bobot.tertulis) > 0 ? '<div class="flex justify-between gap-2 font-body text-body-md"><span>Wawancara Tertulis (' + bobot.tertulis + '%)</span><span class="font-mono tabular-nums">' + (tl.total === null ? '0,00% · ' + E(tl.status === 'Belum Dinilai' ? 'belum' : tl.status) : pct(tl.total, 2)) + (tl.gugur ? ' · gugur' : '') + '</span></div>' : '') +
         '<div class="flex justify-between gap-2 font-body text-body-md"><span>Interview Offline (' + bobot.offline + '%)</span><span class="font-mono tabular-nums">' + (h.total === null ? '0,00% · belum' : pct(h.total, 2)) + '</span></div>' +
-        '<p id="rumusW" class="font-mono text-mono-sm ' + MUTED + ' break-words">' + rumus(on.total, h.total, bobot, a.nilai) + '</p>' +
+        '<p id="rumusW" class="font-mono text-mono-sm ' + MUTED + ' break-words">' + rumus(on.total, h.total, bobot, a.nilai, tl.total) + '</p>' +
         '<div class="p-3 rounded ' + warna({ gugur: a.gugur, nilai: a.nilai }) + ' flex flex-col"><span id="akhirW" class="font-headline text-title-lg tabular-nums">' + pct(a.nilai, 2) + '</span><span class="font-label text-label-md">' + a.rekomendasi + '</span><span id="tahapW" class="font-body text-body-md">' + E(a.tahap.ket) + '</span></div>' +
         (d.akhir.beku ? alert('Kandidat sudah diputuskan. Nilai akhir resmi dibekukan saat keputusan; mengubah nilai mengembalikan status ke Pending.', NETRAL, 'lock') : '') + '</div>';
     }

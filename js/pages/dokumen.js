@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.0 — dokumen A4 (garis tanda tangan dihilangkan, ruangnya tetap; nama pejabat dari Pengaturan) (cetak / simpan sebagai PDF lewat dialog cetak peramban) */
+/* Interview Kandidat v2.1 — dokumen A4 (garis tanda tangan dihilangkan, ruangnya tetap; nama pejabat dari Pengaturan) (cetak / simpan sebagai PDF lewat dialog cetak peramban) */
 (function () {
   const { E, btn, field, select, alert, pct, CARD, NETRAL } = U;
   const ket = v => v === null ? '–' : v >= .8 ? 'Kuat' : v >= .6 ? 'Cukup' : 'Perlu pembinaan';
@@ -31,13 +31,19 @@
   const subjudul = t => '<h4 class="font-headline text-title-md text-earth-brown sub-dok">' + t + '</h4>';
   const pct2 = x => pct(x, 2);
   const kotakSkor = '<span class="kotak-skor"></span>';
+  /* v2.1: rincian komponen nilai akhir untuk Berita Acara (komponen berbobot 0 tidak ditampilkan) */
+  const rincianNilai = a => !a ? [] : [['Interview Online', a.online], ['Wawancara Tertulis (Massal)', a.tertulis], ['Interview Offline (tatap muka)', a.offline]]
+    .map((x, i) => [x[0], x[1], [a.bobot.online, a.bobot.tertulis, a.bobot.offline][i]]).filter(x => x[1] && Number(x[2]) > 0)
+    .map(x => [x[0] + ' (bobot ' + x[2] + '%)', (x[1].total === null ? '0,00% (belum)' : pct(x[1].total, 2)) + ' · ' + E(x[1].status) + (x[1].gugur ? ' · ' + rek('gugur K3', true) : '')]);
   /* DOK-7: laporan final siap diajukan ke manajemen */
   function laporanFinal(d, md) {
     const p = d.peserta, a = d.akhir, s = d.skor || {}, bobot = Aplikasi.awal.set.bobot, off = d.offline || {}, so = off.skor || { kompetensi: [] };
     const nilaiOn = d.penilaian ? d.penilaian.nilai : [], kp = d.keputusan, pj = pejabat();
     /* v1.4: setiap kandidat menempuh 2 tahap; rincian tampil bila tahap sudah mulai dinilai */
     const ikutOn = a.online.status !== 'Belum Dinilai', ikutOff = a.offline.status !== 'Belum Dinilai';
-    const rumusLive = PratinjauWawancara.nilaiAkumulatif(a.online.total, a.offline.total, a.bobot);
+    /* v2.1: komponen Wawancara Tertulis Massal tampil bila berbobot atau sudah ada lembarnya */
+    const tl = a.tertulis || { status: 'Belum Dinilai', total: null, gugur: false }, dt = d.tertulis || null, pakaiT = Number(a.bobot.tertulis) > 0 || !!dt;
+    const rumusLive = PratinjauWawancara.nilaiAkumulatif(a.online.total, a.offline.total, a.bobot, tl.total);
     const identitas = '<table class="cetak identitas-final w-full border-collapse text-left"><tbody>' + [
       ['Nama kandidat', E(p.nama)], ['Nomor kandidat', E(p.noKandidat)], ['Posisi dilamar', E(p.posisi || '-')], ['Bidang', E(Aplikasi.namaBidang(p.idBidang))],
       ['Status tahap', '<strong>' + E(a.tahap.label) + '</strong> · ' + E(a.tahap.ket)], ['Tanggal tes online', ikutOn ? U.tglPendek(p.jadwal || p.dibuatPada) : 'Belum diikuti'],
@@ -46,9 +52,10 @@
     const nilaiTahap = t => t.total === null ? '0,00% (belum)' : pct2(t.total);
     const ringkas = tabel(['Komponen', 'Bobot', 'Nilai', 'Status'], [
       ['Interview Online (tes 10 soal)', a.bobot.online + '%', nilaiTahap(a.online) + (a.online.gugur ? ' · gugur K3' : ''), E(a.online.status)],
+    ].concat(pakaiT ? [['Wawancara Tertulis (Massal)', (a.bobot.tertulis || 0) + '%', nilaiTahap(tl) + (tl.gugur ? ' · gugur K3' : ''), E(tl.status)]] : [], [
       ['Interview Offline (tatap muka, penyempurna)', a.bobot.offline + '%', nilaiTahap(a.offline) + (a.offline.gugur ? ' · gugur K3' : ''), E(a.offline.status)],
-      ['<strong>Nilai Akhir Akumulatif</strong>', '<strong>100%</strong>', '<strong>' + pct2(a.nilai) + '</strong>', '<strong>' + E(a.tahap.label) + '</strong>']]) +
-      (!a.beku || rumusLive === a.nilai ? teks('<strong>Perhitungan:</strong> <span class="rumus-akhir">' + E(PratinjauWawancara.rumus(a.online.total, a.offline.total, a.bobot, a.nilai)) + '</span>' + (a.lengkap ? '' : ' — tahap yang belum diikuti dihitung 0, sehingga nilai belum sempurna.')) : '');
+      ['<strong>Nilai Akhir Akumulatif</strong>', '<strong>100%</strong>', '<strong>' + pct2(a.nilai) + '</strong>', '<strong>' + E(a.tahap.label) + '</strong>']])) +
+      (!a.beku || rumusLive === a.nilai ? teks('<strong>Perhitungan:</strong> <span class="rumus-akhir">' + E(PratinjauWawancara.rumus(a.online.total, a.offline.total, a.bobot, a.nilai, tl.total)) + '</span>' + (a.lengkap ? '' : ' — tahap yang belum diikuti dihitung 0, sehingga nilai belum sempurna.')) : '');
     const hasil = '<div class="hasil-akhir hindari-pecah"><div><span class="font-label text-label-md">Nilai Akhir</span><p class="font-headline text-headline-md">' + pct2(a.nilai) + '</p></div><div><span class="font-label text-label-md">Rekomendasi Sistem</span><p class="font-headline text-title-lg">' + rek(a.rekomendasi, a.gugur) + '</p></div><div><span class="font-label text-label-md">Peringkat di bidang</span><p class="font-headline text-title-lg">' + (d.peringkat ? '#' + d.peringkat : '-') + '</p></div></div>' +
       (a.beku ? teks('<em>Nilai akhir dibekukan saat keputusan Manajemen.</em>') : '');
     const rinciOn = !ikutOn ? '' : subjudul('B. Rincian Interview Online') +
@@ -57,12 +64,18 @@
     const rinciOff = !ikutOff ? '' : subjudul((ikutOn ? 'C' : 'B') + '. Rincian Interview Offline (Tatap Muka)') +
       tabel(['Kompetensi', 'Porsi bobot', 'Skor'], so.kompetensi.map(k => { const tb = so.kompetensi.reduce((x, y) => x + y.bobot, 0); return [E(k.nama), String(Math.round(k.bobot / tb * 10000) / 100).replace('.', ',') + '%', pct2(k.skor)]; }).concat([['<strong>Total offline</strong>', '100%', '<strong>' + pct2(so.total) + '</strong>']])) +
       tabel(['No', 'Kompetensi', 'Pertanyaan', 'Bobot', 'Skor', 'Catatan observasi'], (off.soal || []).map((q, i) => [i + 1, E(q.kompetensi) + (q.kritis ? ' (kritis)' : ''), E(q.pertanyaan), q.bobot, (off.nilai[q.idSoal] || '-') + '/' + q.skalaMaks, E((off.catatanButir || {})[q.idSoal] || '-')]));
-    const huruf = ['B', 'C', 'D', 'E'], idx = 1 + (ikutOn ? 1 : 0) + (ikutOff ? 1 : 0);
+    const ikutT = !!(dt && dt.status === 'Selesai');
+    const rinciTul = !ikutT ? '' : subjudul(['B', 'C', 'D'][(ikutOn ? 1 : 0) + (ikutOff ? 1 : 0)] + '. Rincian Wawancara Tertulis (Massal)') +
+      teks('Tanggal tes ' + U.tglPendek(dt.tanggalTes) + ' · sesi ' + E(dt.idSesi) + ' · dinilai AI lalu diverifikasi ' + E(dt.diverifikasiOleh || '-') + (dt.diverifikasiPada ? ' (' + U.tglPendek(dt.diverifikasiPada) + ')' : '') + '.') +
+      tabel(['No', 'Kompetensi', 'Pertanyaan', 'Bobot', 'Skor final', 'Catatan koreksi'], dt.soal.map(q => [q.no, E(q.kompetensi) + (q.kritis ? ' (kritis)' : ''), E(q.pertanyaan), q.bobot, q.skor === null ? '-' : q.skor + '/100', q.koreksi ? E('AI ' + q.skorAi + ' → ' + q.skor + ': ' + q.koreksi) : '-'])
+        .concat([['', '<strong>Total tertulis</strong>', '', '', '<strong>' + pct2(dt.total) + '</strong>', dt.gugur ? rek('Belum Lolos K3', true) + ' ' + E(dt.alasan) : '-']])) +
+      ((dt.ringkasan.kekuatan || []).length ? teks('<strong>Kekuatan:</strong> ' + dt.ringkasan.kekuatan.map(E).join('; ')) : '') + ((dt.ringkasan.konfirmasi || []).length ? teks('<strong>Perlu dikonfirmasi saat tatap muka:</strong> ' + dt.ringkasan.konfirmasi.map(E).join('; ')) : '');
+    const huruf = ['B', 'C', 'D', 'E', 'F'], idx = 1 + (ikutOn ? 1 : 0) + (ikutOff ? 1 : 0) + (ikutT ? 1 : 0);
     const catatan = '<div class="hindari-pecah flex flex-col gap-3">' + subjudul(huruf[idx - 1] + '. Catatan &amp; Kesimpulan Pewawancara') + (ikutOn ? teks('<strong>Interview online:</strong> ' + E((d.penilaian && d.penilaian.catatan) || '-')) : '') + (ikutOff ? teks('<strong>Interview offline:</strong> ' + E(off.kesimpulan || '-')) : '') + '</div>';
     const keputusan = subjudul(huruf[idx] + '. Keputusan Manajemen') + tabel(['Status', 'Tanggal', 'Alasan'], [[E(kp.status), kp.pada ? U.tglPendek(kp.pada) : '-', E(kp.alasan || '-')]]);
     const setuju = [kolomPejabat('Dibuat oleh', pj.hrdEstate), kolomPejabat('Diperiksa oleh', pj.hrdManager), { label: 'Disetujui oleh<br><span class="font-body text-body-md">' + mdLabel(md) + '</span>', nama: md.nama }];
     return kertas(kop('LAPORAN FINAL HASIL SELEKSI KANDIDAT', 'DOK-7') + teks('Diajukan kepada Manajemen pada ' + U.tglPendek(new Date().toISOString()) + '.') + identitas +
-      subjudul('A. Ringkasan Nilai &amp; Rekomendasi') + ringkas + hasil + rinciOn + rinciOff + catatan + keputusan +
+      subjudul('A. Ringkasan Nilai &amp; Rekomendasi') + ringkas + hasil + rinciOn + rinciOff + rinciTul + catatan + keputusan +
       '<div class="hindari-pecah blok-setuju">' + subjudul('Persetujuan') + ttd(setuju) + '</div>', 'laporan-final');
   }
   /* DOK-8: lembar interview offline untuk tatap muka (berisi kunci: hanya pewawancara) */
@@ -142,7 +155,7 @@
           teks('<strong>Integritas:</strong> ' + (p.metode === 'Kertas' ? 'tes kertas.' : i.pindah + ' kali pindah aplikasi (total ' + i.detikPindah + ' detik), ' + i.layarPenuh + ' kali keluar layar penuh, ' + i.perangkat + ' kali pindah perangkat, ' + i.snapshot + ' snapshot' + (i.tanpaLayarPenuh ? '; layar penuh tidak didukung perangkat' : '') + '.')) + tandaKandidat);
       }
       const kp = d.keputusan;
-      return kertas(kop('BERITA ACARA &amp; SURAT REKOMENDASI', 'DOK-6') + teks('Pada ' + hariIni + ' telah dilakukan evaluasi kandidat ' + E(p.noKandidat) + ' atas nama ' + E(p.nama) + ' untuk bidang ' + E(bidang) + '.') + tabel(['Uraian', 'Hasil'], [['Status tahap', d.akhir ? E(d.akhir.tahap.label) + ' · ' + E(d.akhir.tahap.ket) : '-'], ['Nilai akhir (akumulatif 2 tahap)', pct(d.akhir ? d.akhir.nilai : s.total, 2)], ['Rekomendasi sistem', d.akhir ? rek(d.akhir.rekomendasi, d.akhir.gugur) : rek(s.rekomendasi, s.gugur)], ['Peringkat di bidang', d.peringkat ? '#' + d.peringkat : '-'], ['Keputusan Manajemen', E(kp.status) + (kp.pada ? ' (' + U.tglPendek(kp.pada) + ')' : '')], ['Alasan', E(kp.alasan || '-')]]) + teks('<strong>Catatan penilai:</strong> ' + E(catatan || '-')) + ttd([kolomPejabat('', pejabat().hrdEstate), kolomPejabat('', pejabat().hrdManager)]));
+      return kertas(kop('BERITA ACARA &amp; SURAT REKOMENDASI', 'DOK-6') + teks('Pada ' + hariIni + ' telah dilakukan evaluasi kandidat ' + E(p.noKandidat) + ' atas nama ' + E(p.nama) + ' untuk bidang ' + E(bidang) + '.') + tabel(['Uraian', 'Hasil'], [['Status tahap', d.akhir ? E(d.akhir.tahap.label) + ' · ' + E(d.akhir.tahap.ket) : '-']].concat(rincianNilai(d.akhir), [['Nilai akhir (akumulatif ' + (d.akhir && Number(d.akhir.bobot.tertulis) > 0 ? '3' : '2') + ' tahap)', pct(d.akhir ? d.akhir.nilai : s.total, 2)], ['Rekomendasi sistem', d.akhir ? rek(d.akhir.rekomendasi, d.akhir.gugur) : rek(s.rekomendasi, s.gugur)], ['Peringkat di bidang', d.peringkat ? '#' + d.peringkat : '-'], ['Keputusan Manajemen', E(kp.status) + (kp.pada ? ' (' + U.tglPendek(kp.pada) + ')' : '')], ['Alasan', E(kp.alasan || '-')]])) + teks('<strong>Catatan penilai:</strong> ' + E(catatan || '-')) + ttd([kolomPejabat('', pejabat().hrdEstate), kolomPejabat('', pejabat().hrdManager), (m => ({ label: mdLabel(m), nama: m.nama }))(mdOtomatis(p.idBidang))]));
     }
     Object.assign(k.aksi, {
       jenis: (t, a) => { jenis = a; gambar(); },

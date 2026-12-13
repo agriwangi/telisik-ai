@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.0 — kerangka aplikasi staf: login Google, menu per izin (RBAC), simulasi peran Super Admin, router hash */
+/* Interview Kandidat v2.1 — kerangka aplikasi staf: login Google, menu per izin (RBAC), simulasi peran Super Admin, router hash */
 (function () {
   const { E, icon, btn, CARD, SURF, LOW, LINE, MUTED, HEAD } = U;
   const akar = document.getElementById('akar');
@@ -7,7 +7,7 @@
     ['dashboard', 'dashboard', 'Dashboard & Peringkat', 'dashboard.lihat'], ['lowongan', 'work', 'Lowongan & Rekrutmen', ['lowongan.lihat', 'lamaran.verifikasi', 'pengaturan.jadwal', 'undangan.kirim']],
     ['kandidat', 'groups', 'Kandidat & Undangan', 'kandidat.lihat'], ['bank', 'quiz', 'Bank Soal & Rubrik', ['pengaturan.bankSoal', 'nilai.online']],
     ['pindai', 'document_scanner', 'Pindai Lembar (OCR)', { semua: ['nilai.online', 'kandidat.lihat'] }], ['penilaian', 'fact_check', 'Penilaian & Rubrik AI', { semua: ['kandidat.lihat'], salahSatu: ['nilai.online', 'nilai.offline', 'keputusan.setuju', 'laporan.cetak'] }],
-    ['wawancara', 'record_voice_over', 'Interview Offline', { semua: ['kandidat.lihat'], salahSatu: ['nilai.offline', 'nilai.online', 'keputusan.setuju', 'laporan.cetak'] }], ['integritas', 'shield_person', 'Log Integritas', { semua: ['kandidat.lihat'], salahSatu: ['nilai.online', 'nilai.offline', 'keputusan.setuju', 'laporan.cetak'] }],
+    ['wawancara', 'record_voice_over', 'Interview Offline', { semua: ['kandidat.lihat'], salahSatu: ['nilai.offline', 'nilai.online', 'keputusan.setuju', 'laporan.cetak'] }], ['tertulis', 'edit_document', 'Wawancara Tertulis (Massal)', { semua: ['kandidat.lihat'], salahSatu: ['nilai.offline', 'undangan.kirim'] }], ['integritas', 'shield_person', 'Log Integritas', { semua: ['kandidat.lihat'], salahSatu: ['nilai.online', 'nilai.offline', 'keputusan.setuju', 'laporan.cetak'] }],
     ['keputusan', 'gavel', 'Keputusan Manajemen', { semua: ['keputusan.setuju', 'dashboard.lihat'] }], ['dokumen', 'print', 'Dokumen Cetak A4', { semua: ['laporan.cetak', 'kandidat.lihat', 'dashboard.lihat'] }], ['arsip', 'history', 'Arsip & Riwayat', { semua: ['dashboard.lihat', 'kandidat.lihat'] }],
     ['pengaturan', 'settings', 'Pengaturan', ['pengaturan.bobot', 'pengaturan.pejabat', 'pengaturan.posisi', 'pengaturan.user', 'sistem']]
   ];
@@ -82,7 +82,7 @@
       (u.role === 'Super Admin' ? '<div class="px-4 pb-4"><label class="flex flex-col gap-1.5"><span class="font-label text-label-md">Lihat sebagai (simulasi peran)</span>' + U.select('simulasi', [['', 'Super Admin (akses penuh)']].concat(Aplikasi.awal.peranDaftar.slice(1).map(r => [r, r])), sim, 'id="pilihSimulasi"') + '</label></div>' : '') + '</div></aside>' +
       '<main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col gap-6"><header class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div class="min-w-0"><h1 id="judul" class="font-headline text-headline-md ' + HEAD + '"></h1><p id="sub" class="font-body text-body-md ' + MUTED + '"></p></div><div id="samping" class="flex flex-wrap items-center gap-2"></div></header>' +
       (sim ? '<div class="no-print flex flex-wrap items-center justify-between gap-3 p-3 rounded ' + U.WARN + '" role="status"><p class="flex items-start gap-2 font-body text-body-md min-w-0">' + icon('visibility', 'text-title-md shrink-0') + '<span>Mode simulasi <strong>' + E(sim) + '</strong>: menu dan izin mengikuti peran ini. Pengaturan hak akses dan akun Super Admin dinonaktifkan selama simulasi.</span></p>' + btn('Keluar Simulasi', { ic: 'close', id: 'keluarSimulasi' }) + '</div>' : '') +
-      '<div id="isi" class="flex flex-col gap-6 min-w-0"></div><p class="no-print font-mono text-mono-sm ' + MUTED + '">Interview Kandidat v2.0 · PT. Agri Wangi Sentosa</p>' + U.hakCipta() + '</main></div>';
+      '<div id="isi" class="flex flex-col gap-6 min-w-0"></div><p class="no-print font-mono text-mono-sm ' + MUTED + '">Interview Kandidat v2.1 · PT. Agri Wangi Sentosa</p>' + U.hakCipta() + '</main></div>';
     akar.querySelector('[data-keluar]').addEventListener('click', keluar);
     const ubahSimulasi = peran => { Simulasi.atur(peran); Aplikasi.awal = null; U.toast(peran ? 'Simulasi peran ' + peran + '.' : 'Simulasi selesai: kembali ke Super Admin.'); location.hash = '#/'; arahkan(); };
     const ps = document.getElementById('pilihSimulasi'); if (ps) ps.addEventListener('change', () => ubahSimulasi(ps.value));

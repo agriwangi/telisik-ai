@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.0 — penulis & pembaca .xlsx kecil (tanpa pustaka luar). buat(lembar: [{nama, baris:[[...]]}]) · baca(ArrayBuffer) -> baris lembar pertama · bacaCsv(teks) */
+/* Interview Kandidat v2.1 — penulis & pembaca .xlsx kecil (tanpa pustaka luar). buat(lembar: [{nama, baris:[[...]]}]) · baca(ArrayBuffer) -> baris lembar pertama · bacaCsv(teks) */
 (function () {
   const T = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
   const crc = b => { let c = ~0; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (~c) >>> 0; };
