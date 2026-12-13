@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
+/* Interview Kandidat v2.2 — penilaian & rubrik, log integritas. Angka di layar hanya pratinjau; skor resmi dari server. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, area, table, alert, icon, pct, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
   const aspek = n => n <= 2 ? 'K3' : n >= 9 ? 'Sikap' : 'Teknis';
@@ -41,6 +41,18 @@
       document.getElementById('skor').innerHTML = '<div class="flex flex-col gap-2">' + [['Aspek K3', s.k3, 'k3'], ['Aspek Teknis', s.teknis, 'teknis'], ['Aspek Sikap', s.sikap, 'sikap']].map(a => '<div class="flex items-center justify-between gap-2 p-3 rounded ' + LOW + '"><span class="font-label text-label-md">' + a[0] + ' (' + Aplikasi.awal.set.bobot[a[2]] + '%)</span><span class="font-mono text-mono-md tabular-nums">' + pct(a[1]) + '</span></div>').join('') + '</div>' +
         '<div id="kotakTotal" class="p-4 rounded-md flex flex-col gap-1 ' + warna + '" aria-live="polite"><span class="font-label text-label-md">' + 'Skor Tahap Online' + '</span><span id="total" class="font-headline text-headline-lg tabular-nums">' + pct(s.total) + '</span><span id="rek" class="font-label text-label-lg">' + s.rekomendasi + '</span></div>';
     }
+    /* v2.2: rekaman jawaban lisan per soal (diputar ulang penilai/HRD/Manager) + penanda koreksi kandidat atas hasil transkripsi */
+    const rekN = n => (d.rekaman || []).filter(r => r.nomor === n).slice().reverse();
+    function rekamanOnline(n, teks) {
+      const daf = rekN(n);
+      if (!daf.length) return '';
+      const akhir = daf.find(r => r.status === 'Selesai' && r.jawaban), dikoreksi = akhir && teks && teks.indexOf(akhir.jawaban.trim()) < 0;
+      return '<details class="rounded border ' + LINE + ' p-2 min-w-0"><summary class="cursor-pointer min-h-[44px] flex flex-wrap items-center gap-1.5 font-label text-label-md">' + icon('graphic_eq', 'text-title-md') + 'Jawaban lisan (' + daf.length + ' rekaman)' +
+        (akhir ? badge(dikoreksi ? 'Transkripsi dikoreksi kandidat' : 'Dari transkripsi lisan', dikoreksi ? WARN : OK, dikoreksi ? 'edit' : 'record_voice_over') : '') + '</summary><div class="flex flex-col gap-2 mt-2">' +
+        daf.map(r => '<div class="flex flex-col gap-1.5 p-2 rounded ' + LOW + ' min-w-0"><div class="flex flex-wrap items-center gap-1.5">' + badge(r.status, r.status === 'Selesai' ? OK : WARN) + badge(PerekamLisan.waktu(r.durasiDetik), NETRAL, 'schedule') + '<span class="font-body text-body-md ' + MUTED + '">' + U.tgl(r.dibuatPada) + '</span></div>' +
+          (r.jawaban ? '<p class="font-body text-body-md ' + MUTED + '">Transkrip AI: ' + E(r.jawaban) + '</p>' : r.galat ? '<p class="font-body text-body-md">' + E(r.galat) + '</p>' : '') +
+          '<span id="rk_' + E(r.idRekaman) + '" class="flex flex-wrap gap-2">' + btn('Putar Rekaman', { ic: 'play_circle', act: 'putarR', arg: r.idRekaman }) + (ubah && r.status !== 'Selesai' ? btn('Transkripsi Ulang', { ic: 'refresh', act: 'ulangR', arg: r.idRekaman }) : '') + '</span></div>').join('') + '</div></details>';
+    }
     function soalHtml(s) {
       const n = s.nomor, j = d.jawaban[n] || {}, u = d.penilaian && d.penilaian.usulan[n - 1];
       const teks = j.teks || j.transkrip || '';
@@ -51,15 +63,16 @@
         (j.perluVerifikasi ? badge('PERLU VERIFIKASI', WARN, 'visibility') : '') +
         (teks ? '<p class="font-body text-body-md whitespace-pre-wrap">' + E(teks) + '</p>' : '<p class="font-body text-body-md ' + MUTED + '">' + (j.audio ? 'Jawaban lisan, belum ditranskripsi.' : 'Tidak ada jawaban.') + '</p>') +
         (j.teks && j.transkrip ? '<p class="font-body text-body-md ' + MUTED + '">Transkripsi: ' + E(j.transkrip) + '</p>' : '') +
+        rekamanOnline(n, j.teks || '') +
         '<div class="flex flex-wrap gap-2">' + (j.audio && ubah ? '<span id="audio' + n + '">' + btn('Putar rekaman', { ic: 'play_circle', act: 'putar', arg: n }) + '</span>' : '') + (ubah && siapDinilai() ? btn(teks ? 'Ubah teks' : 'Ketik jawaban', { ic: 'keyboard', act: 'ketik', arg: n }) : '') + '</div></div>' +
         (s.kunci ? '<div class="p-3 rounded bg-light-primary-container/40 dark:bg-dark-primary-container/30 min-w-0"><p class="font-label text-label-md text-forest-green dark:text-dark-primary mb-1">Kunci ideal</p><p class="font-body text-body-md">' + E(s.kunci) + '</p><p class="font-body text-body-md mt-2 ' + MUTED + '"><strong>Tanda lemah:</strong> ' + E(s.lemah) + '</p></div>' : '') + '</div>' +
-        '<div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t ' + LINE + '"><div class="flex flex-wrap items-center gap-2 min-w-0"><span class="font-body text-body-md ' + MUTED + '">' + (u && u.nilai ? 'Usulan AI: <strong>' + u.nilai + '/5</strong> — ' + E(u.alasan) : u && u.alasan ? E(u.alasan) : 'Belum ada usulan AI.') + '</span>' + (u && u.nilai && ubah ? btn('Pakai', { act: 'pakai', arg: n }) : '') + '</div><div class="flex gap-1.5 flex-wrap" role="radiogroup" aria-label="Nilai soal ' + n + '">' + radios + '</div></div></article>';
+        '<div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t ' + LINE + '"><div class="flex flex-wrap items-center gap-2 min-w-0"><span class="font-body text-body-md ' + MUTED + '">' + (u && u.nilai ? 'Usulan AI: <strong>' + u.nilai + '/5</strong> — ' + E(u.alasan) + (u.redFlag || []).map(f => ' ' + badge('Red flag ' + f.jenis + ': ' + f.ket, WARN, 'flag')).join('') : u && u.alasan ? E(u.alasan) : 'Belum ada usulan AI.') + '</span>' + (u && u.nilai && ubah ? btn('Pakai', { act: 'pakai', arg: n }) : '') + '</div><div class="flex gap-1.5 flex-wrap" role="radiogroup" aria-label="Nilai soal ' + n + '">' + radios + '</div></div></article>';
     }
     function gambar() {
-      const p = d.peserta, adaAudio = Object.values(d.jawaban).some(j => j.audio && !j.transkrip), usul = d.penilaian && d.penilaian.usulan.some(u => u && u.nilai);
+      const p = d.peserta, adaAudio = Object.values(d.jawaban).some(j => j.audio && !j.transkrip) || (d.rekaman || []).some(r => { const j = d.jawaban[r.nomor] || {}; return !String(j.teks || '').trim() && !j.transkrip; }), usul = d.penilaian && d.penilaian.usulan.some(u => u && u.nilai);
       const ttd = d.berkas.filter(b => b.jenis !== 'ttd' && b.jenis !== 'audio');
       const kepala = '<div class="' + CARD + ' p-4 flex flex-wrap items-center justify-between gap-3"><div class="flex flex-wrap items-center gap-2"><span class="font-mono text-mono-md px-2.5 py-1 rounded ' + LOW + '">' + E(p.noKandidat) + '</span>' + badge(Aplikasi.pendek(p.idBidang), NETRAL) + badge('Tes ' + p.metode.toLowerCase(), NETRAL) + (d.akhir ? TahapInterview.badgeKelengkapan(d.akhir.tahap.label, d.akhir.tahap.ket) : '') + badge(p.statusKeputusan, NETRAL) + '</div><div class="flex flex-wrap gap-2">' +
-        (ubah && adaAudio && siapDinilai() ? btn('Transkripsi Semua Rekaman', { ic: 'record_voice_over', act: 'transkripsi' }) : '') +
+        (ubah && adaAudio && d.lisanAi !== false && siapDinilai() ? btn('Transkripsi Semua Rekaman', { ic: 'record_voice_over', act: 'transkripsi' }) : '') +
         (ubah && !p.terkirim ? btn('Pindai Lembar', { ic: 'document_scanner', href: '#/pindai/' + p.noKandidat }) : '') +
         (ubah ? ttd.map(b => btn(b.jenis === 'pindai' ? 'Lembar hal ' + b.nomor : b.jenis.toUpperCase(), { ic: 'attach_file', act: 'berkas', arg: b.id })).join('') : '') +
         btn('Interview Offline', { ic: 'record_voice_over', href: '#/wawancara/' + p.noKandidat }) + btn('Log Integritas', { ic: 'shield_person', href: '#/integritas/' + p.noKandidat }) + btn('Laporan', { ic: 'description', href: '#/dokumen/' + p.noKandidat }) + btn('Laporan Final', { ic: 'summarize', href: '#/dokumen/final:' + p.noKandidat }) + '</div></div>';
@@ -90,6 +103,11 @@
       semua: () => { d.penilaian.usulan.forEach(u => { if (u && u.nilai) set(u.nomor, u.nilai); }); ringkasan(); U.toast('Usulan dipakai. Periksa tiap soal sebelum menyimpan.'); },
       usul: t => U.jalan(t, async () => { await api('ai.usulNilai', { noKandidat: no }); await muatUlang(true); }, 'Usulan AI siap diperiksa.'),
       transkripsi: t => U.jalan(t, async () => { const r = await api('ai.transkripsi', { noKandidat: no }); await muatUlang(true); U.toast(r.ditranskripsi + ' rekaman ditranskripsi' + (r.sisa ? ', ' + r.sisa + ' tersisa (tekan lagi).' : '.')); }),
+      putarR: (t, id) => U.jalan(t, async () => {
+        const b = await api('rekaman.putar', { idRekaman: id }), el = document.getElementById('rk_' + id);
+        if (el) el.innerHTML = '<audio controls autoplay src="data:' + b.mime + ';base64,' + b.data + '" class="w-full max-w-sm"></audio>';
+      }),
+      ulangR: (t, id) => U.jalan(t, async () => { const h = await api('rekaman.ulang', { idRekaman: id }); await muatUlang(true); U.toast(h.rekaman.status === 'Selesai' ? 'Transkripsi berhasil. Tekan Transkripsi Semua Rekaman untuk memasukkannya ke jawaban kosong.' : 'Transkripsi masih gagal: ' + h.rekaman.galat, h.rekaman.status !== 'Selesai'); }),
       putar: (t, n) => U.jalan(t, async () => {
         const b = await api('berkas.ambil', { noKandidat: no, id: d.jawaban[n].audio });
         const el = document.getElementById('audio' + n);

@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — halaman Karir di beranda: daftar lowongan aktif (judul, divisi, lokasi, ringkasan, batas akhir) + tombol Lamar */
+/* Interview Kandidat v2.2 — halaman Karir di beranda: daftar lowongan aktif (judul, divisi, lokasi, ringkasan, batas akhir) + tombol Lamar */
 (function () {
   const wadah = document.getElementById('daftarKarir'), cari = document.getElementById('cariKarir');
   if (!wadah) return;

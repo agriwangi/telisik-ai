@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — formulir lamaran publik per lowongan: data diri, lampiran PDF/JPG/PNG (maks 2 MB, maks 5), persetujuan data, nomor registrasi otomatis */
+/* Interview Kandidat v2.2 — formulir lamaran publik per lowongan: data diri, lampiran PDF/JPG/PNG (maks 2 MB, maks 5), persetujuan data, nomor registrasi otomatis */
 (function () {
   const { E, icon, btn, field, input, area, select, alert, SURF, LOW, LINE, MUTED, HEAD, OK, NETRAL } = U;
   const akar = document.getElementById('akar');

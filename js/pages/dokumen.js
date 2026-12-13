@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — dokumen A4 (garis tanda tangan dihilangkan, ruangnya tetap; nama pejabat dari Pengaturan) (cetak / simpan sebagai PDF lewat dialog cetak peramban) */
+/* Interview Kandidat v2.2 — dokumen A4 (garis tanda tangan dihilangkan, ruangnya tetap; nama pejabat dari Pengaturan) (cetak / simpan sebagai PDF lewat dialog cetak peramban) */
 (function () {
   const { E, btn, field, select, alert, pct, CARD, NETRAL } = U;
   const ket = v => v === null ? '–' : v >= .8 ? 'Kuat' : v >= .6 ? 'Cukup' : 'Perlu pembinaan';

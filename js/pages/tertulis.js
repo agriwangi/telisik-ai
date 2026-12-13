@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — Wawancara Tertulis (Massal): cetak lembar A4 ber-QR + 4 penanda sudut, pindai (kamera HP / unggah hasil scanner),
+/* Interview Kandidat v2.2 — Wawancara Tertulis (Massal): cetak lembar A4 ber-QR + 4 penanda sudut, pindai (kamera HP / unggah hasil scanner),
    pencocokan otomatis lewat QR, penilaian AI per kandidat (antrean, satu panggilan per kandidat), verifikasi HRD berdampingan.
    Gambar diluruskan & dipotong DI PERANGKAT: AI hanya menerima area jawaban (tanpa nama, NIK, tanda tangan). Skor resmi dihitung server. */
 (function () {

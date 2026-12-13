@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — halaman kandidat memilih jadwal Interview Offline (tautan pribadi ?t=..., berlaku 7 hari).
+/* Interview Kandidat v2.2 — halaman kandidat memilih jadwal Interview Offline (tautan pribadi ?t=..., berlaku 7 hari).
    Slot yang tampil: aktif, kuota tersisa, mulai > 2 jam lagi. Jadwal boleh diganti sampai 24 jam sebelum interview. */
 (function () {
   const { E, icon, btn, alert, SURF, LOW, LINE, MUTED, HEAD, OK, NETRAL } = U;

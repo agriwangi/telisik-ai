@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — Interview Offline (tatap muka): jawaban kandidat per butir, saran skor AI (ditinjau pewawancara), rekap otomatis, nilai akhir akumulatif 2 tahap.
+/* Interview Kandidat v2.2 — Interview Offline (tatap muka): jawaban kandidat per butir, saran skor AI (ditinjau pewawancara), rekap otomatis, nilai akhir akumulatif 2 tahap.
    Angka di layar hanya pratinjau; skor resmi dihitung server dengan aturan yang sama. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, input, area, alert, pct, icon, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
@@ -86,7 +86,75 @@
     /* v2.0: jawaban yang sudah diketik tidak pernah dibuang — saat AI sibuk/gagal, teks tetap di layar dan sudah tersimpan di server */
     const mulai = () => { nilai = Object.assign({}, d.nilai); catatanButir = Object.assign({}, d.catatanButir); kesimpulan = d.kesimpulan || ''; jawaban = Object.assign({}, d.jawabanButir || {}, jawaban || {}); };
     mulai();
+    Aplikasi.bersih.push(() => { if (lisanW && lisanW.rec) lisanW.rec.batal(); lisanW = null; });
     const bobotTotal = () => d.soal.reduce((a, s) => a + s.bobot, 0);
+    /* v2.2: rekam/unggah jawaban lisan per butir -> transkripsi (pisah pewawancara/kandidat) -> kolom jawaban -> nilai AI */
+    const panelLisan = new Set(), opsiLisan = {}, audioLisan = {};
+    let lisanW = null;                     // { id, rec, keadaan, detik, proses }
+    const MAKS_W = 900;
+    const sibukW = () => lisanW && (lisanW.proses || lisanW.keadaan === 'rekam' || lisanW.keadaan === 'jeda');
+    const rekSoal = id => (d.rekaman || []).filter(r => r.idSoal === id).slice().reverse();
+    function rekamanHtml(s) {
+      const daftarR = rekSoal(s.idSoal);
+      if (!daftarR.length) return '';
+      return '<details class="rounded border ' + LINE + ' p-3 min-w-0"' + (daftarR.some(r => r.status !== 'Selesai' || audioLisan[r.idRekaman]) ? ' open' : '') + '><summary class="cursor-pointer min-h-[44px] flex items-center gap-2 font-label text-label-md">' + icon('graphic_eq', 'text-title-md') + 'Rekaman suara soal ini (' + daftarR.length + ')</summary><div class="flex flex-col gap-3 mt-2">' +
+        daftarR.map(r => '<div class="flex flex-col gap-2 p-2 rounded ' + LOW + ' min-w-0"><div class="flex flex-wrap items-center gap-1.5">' + badge(r.status, r.status === 'Selesai' ? OK : WARN, r.status === 'Selesai' ? 'check_circle' : 'error') +
+          badge(r.sumber === 'unggah' ? 'Unggahan berkas' : 'Rekam langsung', NETRAL, r.sumber === 'unggah' ? 'upload_file' : 'mic') + badge(PerekamLisan.waktu(r.durasiDetik), NETRAL, 'schedule') + '<span class="font-body text-body-md ' + MUTED + '">' + U.tgl(r.dibuatPada) + ' · ' + E(r.dibuatOleh) + '</span></div>' +
+          '<p class="font-mono text-mono-sm break-all ' + MUTED + '">' + E(r.namaBerkas) + '</p>' +
+          (audioLisan[r.idRekaman] ? '<audio controls autoplay src="' + audioLisan[r.idRekaman] + '" class="w-full"></audio>' : '') +
+          (r.status === 'Selesai' && r.dialog.length ? '<div class="flex flex-col gap-1 max-h-48 overflow-y-auto">' + r.dialog.map(x => '<p class="font-body text-body-md"><strong class="' + (x.pembicara === 'Kandidat' ? 'text-forest-green dark:text-dark-primary' : MUTED) + '">[' + E(x.pembicara) + ']</strong> ' + E(x.teks) + '</p>').join('') + '</div>' : '') +
+          (r.galat ? '<p class="font-body text-body-md">' + E(r.galat) + '</p>' : '') +
+          '<div class="flex flex-wrap gap-2">' + (audioLisan[r.idRekaman] ? '' : btn('Putar Rekaman', { ic: 'play_circle', act: 'putarW', arg: r.idRekaman })) +
+          (ubah && r.status === 'Selesai' && r.jawaban ? btn('Pakai Teks Ini', { ic: 'content_paste', act: 'pakaiW', arg: r.idRekaman }) : '') +
+          (ubah && r.status !== 'Selesai' && d.lisanAi ? btn('Transkripsi Ulang', { ic: 'refresh', act: 'ulangW', arg: r.idRekaman }) : '') +
+          (r.url ? '<a href="' + E(r.url) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-2 min-h-[44px] px-3 rounded border ' + LINE + ' font-label text-label-md">' + icon('open_in_new', 'text-title-md') + 'Google Drive</a>' : '') + '</div></div>').join('') + '</div></details>';
+    }
+    function panelLisanHtml(s) {
+      const id = s.idSoal, aktifIni = lisanW && lisanW.id === id, k = aktifIni ? (lisanW.proses ? 'proses' : lisanW.keadaan) : 'siap', rekam = k === 'rekam' || k === 'jeda', lain = sibukW() && !aktifIni;
+      const o = opsiLisan[id] || (opsiLisan[id] = { mode: (jawaban[id] || '').trim() ? 'tambah' : 'timpa', pisah: true, ai: !!d.aiAktif });
+      return '<div data-panel-lisan="' + E(id) + '" class="p-3 rounded border-2 border-dashed ' + LINE + ' flex flex-col gap-3 min-w-0">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2"><span id="statusW_' + E(id) + '" aria-live="polite">' + PerekamLisan.badgeStatus(k, aktifIni ? lisanW.detik : 0) + '</span>' + (d.lisanAi ? '' : badge('AI nonaktif: rekaman hanya disimpan', WARN, 'info')) + '</div>' +
+        '<div class="flex flex-col gap-1.5"><p class="font-label text-label-md">Hasil transkripsi dipakai untuk:</p>' + PerekamLisan.pilihMode('modeW_' + id, o.mode, rekam || k === 'proses') + '</div>' +
+        '<label class="flex items-start gap-2 min-h-[44px] font-body text-body-md"><input type="checkbox" data-opsi-lisan="pisah" data-id="' + E(id) + '" class="w-5 h-5 mt-0.5"' + (o.pisah ? ' checked' : '') + '> Pisahkan suara pewawancara dan kandidat (hanya inti jawaban kandidat yang masuk ke kolom jawaban)</label>' +
+        (d.aiAktif ? '<label class="flex items-start gap-2 min-h-[44px] font-body text-body-md"><input type="checkbox" data-opsi-lisan="ai" data-id="' + E(id) + '" class="w-5 h-5 mt-0.5"' + (o.ai ? ' checked' : '') + '> Langsung nilai dengan AI setelah transkripsi (saran skor + alasan + red flag)</label>' : '') +
+        '<div class="flex flex-wrap items-center gap-2">' + (rekam
+          ? (lisanW.rec && lisanW.rec.bisaJeda() ? btn(k === 'jeda' ? 'Lanjutkan' : 'Jeda', { ic: k === 'jeda' ? 'play_arrow' : 'pause', act: 'jedaW' }) : '') + btn('Selesai &amp; Transkripsikan', { jenis: 'primary', ic: 'stop_circle', act: 'rekamW', arg: id }) + btn('Batal', { ic: 'close', act: 'batalW' })
+          : btn('Rekam Langsung', { jenis: 'accent', ic: 'mic', act: 'rekamW', arg: id, mati: k === 'proses' || lain, label: lain ? 'Selesaikan rekaman soal lain terlebih dahulu' : 'Mulai rekam jawaban lisan soal ini' }) +
+            '<label class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded font-label text-label-lg ' + (k === 'proses' || lain ? U.BTN.off : 'cursor-pointer ' + U.BTN.plain) + '">' + icon('upload_file', 'text-title-md') + '<span>Unggah File Rekaman</span><input type="file" data-unggah-w="' + E(id) + '" accept=".mp3,.m4a,.wav,.ogg,.webm,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm" class="sr-only"' + (k === 'proses' || lain ? ' disabled' : '') + '></label>') + '</div>' +
+        '<div id="batangW_' + E(id) + '" class="flex items-end gap-1 h-9' + (rekam ? '' : ' hidden') + '" aria-hidden="true">' + PerekamLisan.batangHtml(16) + '</div>' +
+        '<p class="font-body text-body-md ' + MUTED + '">Rekam langsung dari mikrofon HP/laptop, atau unggah rekaman perekam suara HP (MP3, M4A, WAV, OGG, WEBM; maks 15 menit per soal). Audio asli disimpan di Google Drive dan bisa diputar ulang.</p></div>';
+    }
+    function lisanHtml(s) {
+      if (!d.lisanSiap) return '';
+      const buka = panelLisan.has(s.idSoal);
+      return '<div class="flex flex-col gap-2 min-w-0">' + (ubah ? '<div>' + btn(buka ? 'Tutup Perekam' : 'Transkripsikan Jawaban Lisan', { ic: buka ? 'expand_less' : 'mic', act: 'bukaLisan', arg: s.idSoal, jenis: buka ? 'plain' : 'accent' }) + '</div>' : '') +
+        (ubah && buka ? panelLisanHtml(s) : '') + rekamanHtml(s) + '</div>';
+    }
+    function statusW(st) {
+      if (!lisanW) return;
+      const ganti = st.keadaan !== lisanW.keadaan;
+      lisanW.keadaan = st.keadaan; lisanW.detik = st.detik;
+      if (ganti) return gantiButir(lisanW.id);
+      const el = document.getElementById('statusW_' + lisanW.id); if (el) el.innerHTML = PerekamLisan.badgeStatus(st.keadaan, st.detik);
+    }
+    async function kirimLisan(id, blob, mime, durasi, sumber) {
+      const o = opsiLisan[id] || {}, s = d.soal.find(x => x.idSoal === id);
+      lisanW = Object.assign(lisanW || {}, { id, proses: true, keadaan: 'siap' }); gantiButir(id);
+      let r = null;
+      try {
+        r = await api('wawancara.transkripsi', { noKandidat: no, idSoal: id, mime, data: await U.b64(blob), durasi: Math.round(durasi || 0), sumber, pisahPembicara: o.pisah !== false });
+        d.rekaman = r.daftar;
+        const h = r.rekaman;
+        if (h.status === 'Selesai' && h.jawaban) {
+          jawaban[id] = PerekamLisan.gabung(jawaban[id], h.jawaban, (jawaban[id] || '').trim() ? o.mode : 'timpa').slice(0, 4000);
+          U.toast('Transkripsi selesai: inti jawaban kandidat ' + ((jawaban[id] || '').trim() && o.mode === 'tambah' ? 'ditambahkan ke' : 'dimasukkan ke') + ' kolom jawaban. Koreksi ejaan bila perlu.');
+        } else if (h.status === 'Selesai') U.toast('Rekaman tersimpan, tetapi tidak ada ucapan yang terdengar jelas.', true);
+        else U.toast(h.status === 'Tersimpan' ? 'Rekaman tersimpan di Google Drive. AI nonaktif: ketik jawaban dari rekaman.' : 'Transkripsi gagal: ' + (h.galat || '') + ' Rekaman aman; tekan Transkripsi Ulang.', h.status !== 'Tersimpan');
+      } catch (e) { U.toast('Rekaman belum tersimpan: ' + e.message, true); }
+      finally { lisanW = null; gantiButir(id); }
+      if (r && r.rekaman.status === 'Selesai' && r.rekaman.jawaban && o.ai && d.aiAktif) await nilaiAi(document.querySelector('[data-act="aiSatu"][data-arg="' + id + '"]'), [id]);
+      return s;
+    }
 
     function panelSkor() {
       const h = hitungW(d.soal, nilai, set), on = d.akhir.online, tl = d.akhir.tertulis || { total: null, gugur: false, status: 'Belum Dinilai' };
@@ -112,7 +180,8 @@
       if (!a) return tombol ? '<div class="flex flex-wrap items-center gap-2">' + tombol + '<span class="font-body text-body-md ' + MUTED + '">' + (d.aiAktif ? 'AI memberi saran skor 1–' + s.skalaMaks + ' + alasan; Anda yang memutuskan.' : 'AI nonaktif: nilai manual.') + '</span></div>' : '';
       const sesuai = v !== undefined && v !== null && Number(v) !== Number(a.skor);
       return '<div data-ai="' + E(s.idSoal) + '" class="p-3 rounded ' + LOW + ' border ' + LINE + ' flex flex-col gap-2 min-w-0"><div class="flex flex-wrap items-center gap-1.5">' + badge('Saran AI: ' + a.skor + '/' + s.skalaMaks, NETRAL, 'auto_awesome') +
-        (sesuai ? badge('Disesuaikan pewawancara: AI ' + a.skor + ' → ' + v, WARN, 'edit') : v !== undefined && v !== null ? badge('Sesuai saran AI', OK, 'check') : '') + '</div><p class="font-body text-body-md break-words">' + E(a.alasan || '-') + '</p>' + (tombol ? '<div>' + tombol.replace('Nilai Otomatis dengan AI', 'Nilai Ulang dengan AI') + '</div>' : '') + '</div>';
+        (sesuai ? badge('Disesuaikan pewawancara: AI ' + a.skor + ' → ' + v, WARN, 'edit') : v !== undefined && v !== null ? badge('Sesuai saran AI', OK, 'check') : '') + '</div><p class="font-body text-body-md break-words">' + E(a.alasan || '-') + '</p>' +
+        (a.redFlag || []).map(f => '<p class="flex items-start gap-1.5 p-2 rounded ' + WARN + ' font-body text-body-md">' + icon('flag', 'text-title-md shrink-0') + '<span><strong>Red flag ' + E(f.jenis) + ':</strong> ' + E(f.ket) + ' — periksa saat menentukan skor.</span></p>').join('') + (tombol ? '<div>' + tombol.replace('Nilai Otomatis dengan AI', 'Nilai Ulang dengan AI') + '</div>' : '') + '</div>';
     }
     function soalHtml(s, i) {
       const n = i + 1, v = nilai[s.idSoal], kosong = sorot && s.wajib && (v === undefined || v === null);
@@ -122,7 +191,8 @@
         (s.kritis ? alert('Soal kritis K3: skor ' + Math.floor(set.batas.q1 * s.skalaMaks / 5) + ' ke bawah menggugurkan kandidat.') : '') +
         '<div class="flex flex-wrap items-start justify-between gap-2"><h2 class="font-headline text-title-md flex-1 min-w-[200px]">' + n + '. ' + E(s.pertanyaan) + '</h2><div class="flex flex-wrap gap-1.5">' + badge(s.kompetensi, NETRAL) + badge('Bobot ' + String(Math.round(s.bobot / bobotTotal() * 10000) / 100).replace('.', ',') + '%', NETRAL) + (s.wajib ? '' : badge('Opsional', NETRAL)) + '</div></div>' +
         (s.indikator ? '<div class="p-3 rounded bg-light-primary-container/40 dark:bg-dark-primary-container/30 min-w-0"><p class="font-label text-label-md text-forest-green dark:text-dark-primary mb-1">Kunci jawaban / indikator penilaian</p><p class="font-body text-body-md whitespace-pre-wrap">' + E(s.indikator) + '</p></div>' : '') +
-        field('Jawaban kandidat', area('j_' + s.idSoal, jawaban[s.idSoal] || '', 3, 'data-jawab="' + E(s.idSoal) + '" maxlength="2000"' + (ubah ? ' placeholder="Tulis inti jawaban kandidat (tanpa nama/HP/email) untuk dinilai AI"' : ' readonly'))) +
+        field('Jawaban kandidat', area('j_' + s.idSoal, jawaban[s.idSoal] || '', 3, 'data-jawab="' + E(s.idSoal) + '" maxlength="4000"' + (ubah ? ' placeholder="Tulis inti jawaban kandidat (tanpa nama/HP/email) untuk dinilai AI, atau pakai Transkripsikan Jawaban Lisan"' : ' readonly'))) +
+        lisanHtml(s) +
         infoAi(s) +
         field('Catatan observasi', area('c_' + s.idSoal, catatanButir[s.idSoal] || '', 2, 'data-catatan="' + E(s.idSoal) + '" maxlength="500"' + (ubah ? ' placeholder="Opsional: hal yang disampaikan kandidat"' : ' readonly'))) +
         '<div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t ' + LINE + '"><span data-ket class="font-body text-body-md ' + (kosong ? 'text-on-warning-container font-label' : MUTED) + '">' + (kosong ? 'Belum dinilai (wajib)' : 'Skor 1–' + s.skalaMaks) + '</span><div class="flex gap-1.5 flex-wrap" role="radiogroup" aria-label="Skor soal ' + n + '">' + tombol + '</div></div></article>';
@@ -161,6 +231,14 @@
       }));
       akarB.querySelectorAll('[data-catatan]').forEach(t => t.addEventListener('input', () => { catatanButir[t.dataset.catatan] = t.value; }));
       akarB.querySelectorAll('[data-jawab]').forEach(t => t.addEventListener('input', () => { jawaban[t.dataset.jawab] = t.value; }));
+      akarB.querySelectorAll('[data-opsi-lisan]').forEach(c => c.addEventListener('change', () => { (opsiLisan[c.dataset.id] = opsiLisan[c.dataset.id] || {})[c.dataset.opsiLisan] = c.checked; }));
+      akarB.querySelectorAll('input[type=radio][name^="modeW_"]').forEach(x => x.addEventListener('change', () => { if (x.checked) (opsiLisan[x.name.slice(6)] = opsiLisan[x.name.slice(6)] || {}).mode = x.value; }));
+      akarB.querySelectorAll('[data-unggah-w]').forEach(f => f.addEventListener('change', async () => {
+        const id = f.dataset.unggahW, file = f.files && f.files[0]; f.value = '';
+        if (!file || sibukW()) return;
+        try { const b = await PerekamLisan.siapkanBerkas(file, MAKS_W); if (b.diperkecil) U.toast('Berkas besar diperkecil di perangkat (16 kHz mono) sebelum diunggah.'); await kirimLisan(id, b.blob, b.mime, b.durasi, 'unggah'); }
+        catch (e) { U.toast(e.message, true); }
+      }));
     }
     /* gambar ulang satu butir saja (posisi gulir & isian lain tetap) */
     function gantiButir(idSoal) {
@@ -185,6 +263,7 @@
       });
     }
     const kirim = async selesai => {
+      if (sibukW()) throw new Error('Selesaikan rekaman/transkripsi yang sedang berjalan terlebih dahulu.');
       const f = U.form(document.getElementById('fIdentitas'));
       const lamaReset = d.peserta.statusKeputusan !== 'Pending';
       d = await api('wawancara.simpan', { noKandidat: no, nilai, catatanButir, jawabanButir: jawaban, kesimpulan, pewawancara: f.pewawancara, tanggal: U.dariTanggalInput(f.tanggal), versi: d.versi, selesai });
@@ -192,6 +271,24 @@
       U.toast((selesai ? 'Penilaian offline selesai: ' + d.skor.rekomendasi : 'Draf tersimpan') + '.' + (d.reset || (lamaReset && d.peserta.statusKeputusan === 'Pending') ? ' Keputusan kembali Pending.' : ''));
     };
     Object.assign(k.aksi, {
+      bukaLisan: (t, id) => { if (sibukW() && lisanW.id === id) return U.toast('Selesaikan atau batalkan rekaman terlebih dahulu.', true); panelLisan.has(id) ? panelLisan.delete(id) : panelLisan.add(id); gantiButir(id); },
+      rekamW: async (t, id) => {
+        if (lisanW && lisanW.rec && lisanW.id === id && (lisanW.keadaan === 'rekam' || lisanW.keadaan === 'jeda')) return lisanW.rec.selesai();
+        if (sibukW()) return U.toast('Selesaikan rekaman soal lain terlebih dahulu.', true);
+        const rec = PerekamLisan.Perekam({ aliran: null, maksDetik: MAKS_W, batang: () => document.getElementById('batangW_' + id), onStatus: statusW,
+          onBatas: () => U.toast('Batas 15 menit tercapai. Rekaman dihentikan otomatis.'), onSelesai: (blob, mime, durasi) => kirimLisan(id, blob, mime, durasi, 'rekam') });
+        lisanW = { id, rec, keadaan: 'siap', detik: 0, proses: false };
+        try { await rec.mulai(); }
+        catch (e) {
+          lisanW = null; gantiButir(id);
+          const el = document.querySelector('[data-panel-lisan="' + id + '"]'); if (el) el.insertAdjacentHTML('afterbegin', PerekamLisan.panduanIzin(e));
+        }
+      },
+      jedaW: () => { if (lisanW && lisanW.rec) lisanW.keadaan === 'jeda' ? lisanW.rec.lanjut() : lisanW.rec.jeda(); },
+      batalW: () => { if (lisanW && lisanW.rec) { const id = lisanW.id; lisanW.rec.batal(); lisanW = null; gantiButir(id); } },
+      putarW: (t, id) => U.jalan(t, async () => { const b = await api('rekaman.putar', { idRekaman: id }); audioLisan[id] = 'data:' + b.mime + ';base64,' + b.data; const r = (d.rekaman || []).find(x => x.idRekaman === id); if (r) gantiButir(r.idSoal); }),
+      pakaiW: (t, id) => { const r = (d.rekaman || []).find(x => x.idRekaman === id); if (!r) return; jawaban[r.idSoal] = r.jawaban; gantiButir(r.idSoal); U.toast('Teks transkripsi dipakai sebagai jawaban. Periksa lalu nilai.'); },
+      ulangW: (t, id) => U.jalan(t, async () => { const r = (d.rekaman || []).find(x => x.idRekaman === id); const h = await api('rekaman.ulang', { idRekaman: id, pisahPembicara: !(opsiLisan[r.idSoal] && opsiLisan[r.idSoal].pisah === false) }); d.rekaman = d.rekaman.map(x => x.idRekaman === id ? h.rekaman : x); gantiButir(r.idSoal); U.toast(h.rekaman.status === 'Selesai' ? 'Transkripsi berhasil. Tekan Pakai Teks Ini untuk memasukkan ke jawaban.' : 'Transkripsi masih gagal: ' + h.rekaman.galat, h.rekaman.status !== 'Selesai'); }),
       draf: t => U.jalan(t, () => kirim(false)),
       aiSatu: (t, id) => nilaiAi(t, [id]),
       aiSemua: t => nilaiAi(t, d.soal.map(s => s.idSoal)),

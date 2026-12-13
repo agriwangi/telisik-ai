@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
+/* Interview Kandidat v2.2 — dashboard, peringkat per bidang, ekspor Excel, keputusan manajemen */
 (function () {
   const { E, btn, badge, badgeRek, badgeStatus, card, field, input, select, table, bar, pct, icon, CARD, LINE, HEAD, MUTED } = U;
   const STATUS = ['Pending', 'Disetujui', 'Cadangan', 'Ditolak'];

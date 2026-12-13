@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — kandidat, jadwal, undangan massal, WhatsApp, impor/ekspor Excel-CSV, bank soal, bidang baru AI */
+/* Interview Kandidat v2.2 — kandidat, jadwal, undangan massal, WhatsApp, impor/ekspor Excel-CSV, bank soal, bidang baru AI */
 (function () {
   const { E, btn, badge, card, field, input, area, select, table, alert, CARD, LINE, MUTED, OK, WARN, NETRAL } = U;
   const PROSES = ['Terdaftar', 'Diundang', 'Sedang Tes', 'Menunggu Tanda Tangan', 'Lembar Diunggah', 'Terkirim', 'Dinilai', 'Diputuskan'];

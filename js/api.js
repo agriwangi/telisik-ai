@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.1 — klien API (POST text/plain agar tanpa preflight CORS) */
+/* Interview Kandidat v2.2 — klien API (POST text/plain agar tanpa preflight CORS) */
 (function () {
   const KUNCI = 'telisik_sesi';
   const Sesi = {
@@ -33,7 +33,7 @@
     if (!siap()) throw Object.assign(new Error('Aplikasi belum dikonfigurasi: isi js/config.js.'), { code: 'BELUM_SETUP' });
     const sesi = Sesi.baca();
     const badan = JSON.stringify({ action, data: data || {}, token: opsi.token || (sesi && sesi.token) || '', requestId: opsi.requestId || idAcak(), simulasi: opsi.token ? '' : Simulasi.baca() });
-    const lama = /^(ai\.|pindai|bidang\.ai|laporan|undangan\.massal|tertulis\.(nilaiAi|unggah|buatSesi|cetak|gambar))/.test(action);
+    const lama = /^(ai\.|pindai|bidang\.ai|laporan|undangan\.massal|tertulis\.(nilaiAi|unggah|buatSesi|cetak|gambar)|tes\.transkripsi|wawancara\.transkripsi|rekaman\.(putar|ulang))/.test(action);
     let ulang = opsi.ulang === undefined ? 2 : opsi.ulang, jeda = 2000, hasil;
     for (;;) {
       hasil = await sekali(badan, opsi.batas || (lama ? 330000 : 45000));
