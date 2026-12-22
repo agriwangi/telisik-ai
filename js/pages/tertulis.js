@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.2 — Wawancara Tertulis (Massal): cetak lembar A4 ber-QR + 4 penanda sudut, pindai (kamera HP / unggah hasil scanner),
+/* Interview Kandidat v2.3 — Wawancara Tertulis (Massal): cetak lembar A4 ber-QR + 4 penanda sudut, pindai (kamera HP / unggah hasil scanner),
    pencocokan otomatis lewat QR, penilaian AI per kandidat (antrean, satu panggilan per kandidat), verifikasi HRD berdampingan.
    Gambar diluruskan & dipotong DI PERANGKAT: AI hanya menerima area jawaban (tanpa nama, NIK, tanda tangan). Skor resmi dihitung server. */
 (function () {
@@ -469,6 +469,7 @@
         }).join('') +
         '<div id="ringkasV" class="flex flex-col gap-3"></div>' +
         ((d.ringkasan.kekuatan || []).length || (d.ringkasan.konfirmasi || []).length ? card('<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-body text-body-md"><div><p class="font-label text-label-md">Kekuatan</p><ul class="list-disc pl-5">' + (d.ringkasan.kekuatan || []).map(x => '<li>' + E(x) + '</li>').join('') + '</ul></div><div><p class="font-label text-label-md">Konfirmasi saat tatap muka singkat</p><ul class="list-disc pl-5">' + (d.ringkasan.konfirmasi || []).map(x => '<li>' + E(x) + '</li>').join('') + '</ul></div></div>', 'Ringkasan Profil (AI)') : '') +
+        (d.keOffline ? '<div id="keOffline" class="p-3 rounded ' + LOW + ' border ' + LINE + ' flex flex-wrap items-center justify-between gap-2 min-w-0"><p class="font-body text-body-md min-w-0 flex-1">' + icon('record_voice_over', 'text-title-md align-middle') + ' Transkrip di atas otomatis menjadi jawaban <strong>Interview Offline</strong> kandidat ini (' + d.keOffline.butir.length + ' dari ' + d.soal.length + ' butir), sama persis. Setiap simpan di sini langsung memperbarui jawaban di Interview Offline.</p>' + btn('Buka Interview Offline', { ic: 'open_in_new', href: '#/wawancara/' + d.peserta.noKandidat }) + '</div>' : '') +
         (bolehNilai ? '<div class="flex flex-wrap gap-2">' + (d.status === 'Selesai' ? btn('Buka Kembali (Draf)', { ic: 'lock_open', act: 'bukaKembali' }) : btn('Simpan Draf', { ic: 'save', act: 'simpanV', arg: 'draf' }) + btn('Simpan & Verifikasi Final', { jenis: 'primary', ic: 'verified', act: 'simpanV', arg: 'final' })) + '</div>' : '') +
         '</section></div>';
       const f = document.getElementById('formV');

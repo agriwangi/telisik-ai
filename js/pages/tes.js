@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.2 — ruang tes kandidat (v2.2: Transkripsikan Jawaban Lisan per soal): tata tertib -> izin -> bidang -> 10 soal -> tanda tangan -> terkunci -> tautan pilih jadwal Interview Offline */
+/* Interview Kandidat v2.3 — ruang tes kandidat (v2.2: Transkripsikan Jawaban Lisan per soal): tata tertib -> izin -> bidang -> 10 soal -> tanda tangan -> terkunci -> tautan pilih jadwal Interview Offline */
 (function () {
   const { E, icon, btn, badge, alert, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN } = U;
   const akar = document.getElementById('akar');

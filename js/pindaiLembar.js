@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.2 — pengolah lembar Wawancara Tertulis di perangkat (tanpa server):
+/* Interview Kandidat v2.3 — pengolah lembar Wawancara Tertulis di perangkat (tanpa server):
    cek mutu (terang & tajam), cari 4 penanda sudut hitam, luruskan perspektif (homografi) ke bingkai A4 baku,
    baca QR (BarcodeDetector bila ada, cadangan jsQR), lalu potong AREA JAWABAN saja (tanpa identitas & tanda tangan) untuk AI.
    Geometri lembar (mm) HARUS sama dengan tata letak cetak di js/pages/tertulis.js dan css/cetak.css. */

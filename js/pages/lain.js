@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.2 — arsip & riwayat, pengaturan (tab per izin, Hak Akses RBAC, Master Posisi) */
+/* Interview Kandidat v2.3 — arsip & riwayat, pengaturan (tab per izin, Hak Akses RBAC, Master Posisi) */
 (function () {
   const { E, btn, badge, badgeRek, badgeStatus, card, field, input, area, select, table, alert, bar, pct, ukuran, tgl, MUTED, LINE, OK, WARN, NETRAL } = U;
 

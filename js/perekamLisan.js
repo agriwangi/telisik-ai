@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.2 — perekam jawaban lisan bersama (Interview Online sisi kandidat & Interview Offline sisi pewawancara).
+/* Interview Kandidat v2.3 — perekam jawaban lisan bersama (Interview Online sisi kandidat & Interview Offline sisi pewawancara).
    MediaRecorder hemat (opus/aac ±32 kbps: 3 menit ≈ 0,7 MB), jeda/lanjutkan, indikator suara, batas durasi, panduan izin mikrofon,
    serta penyiapan berkas unggahan (mp3/m4a/wav/ogg/webm; WAV besar diperkecil menjadi 16 kHz mono di perangkat). Tanpa pustaka luar. */
 (function () {

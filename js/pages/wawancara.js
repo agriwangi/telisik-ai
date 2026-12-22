@@ -1,4 +1,4 @@
-/* Interview Kandidat v2.2 — Interview Offline (tatap muka): jawaban kandidat per butir, saran skor AI (ditinjau pewawancara), rekap otomatis, nilai akhir akumulatif 2 tahap.
+/* Interview Kandidat v2.3 — Interview Offline (tatap muka): jawaban kandidat per butir (v2.3: otomatis dari Wawancara Tertulis, terkunci sama persis), saran skor AI (ditinjau pewawancara), rekap otomatis, nilai akhir akumulatif 2 tahap.
    Angka di layar hanya pratinjau; skor resmi dihitung server dengan aturan yang sama. */
 (function () {
   const { E, btn, badge, badgeRek, card, field, select, input, area, alert, pct, icon, CARD, SURF, LOW, LINE, MUTED, HEAD, OK, WARN, NETRAL } = U;
@@ -84,7 +84,11 @@
     const ubah = Aplikasi.bisa('nilai.offline'), set = Aplikasi.awal.set;
     let nilai, catatanButir, kesimpulan, jawaban, sorot = false;
     /* v2.0: jawaban yang sudah diketik tidak pernah dibuang — saat AI sibuk/gagal, teks tetap di layar dan sudah tersimpan di server */
-    const mulai = () => { nilai = Object.assign({}, d.nilai); catatanButir = Object.assign({}, d.catatanButir); kesimpulan = d.kesimpulan || ''; jawaban = Object.assign({}, d.jawabanButir || {}, jawaban || {}); };
+    const mulai = () => { nilai = Object.assign({}, d.nilai); catatanButir = Object.assign({}, d.catatanButir); kesimpulan = d.kesimpulan || ''; jawaban = Object.assign({}, d.jawabanButir || {}, jawaban || {});
+      /* v2.3: butir dari wawancara tertulis selalu memakai teks server (sama persis), bukan isian lama di layar */
+      kunciT().forEach(id => { if ((d.jawabanButir || {})[id] !== undefined) jawaban[id] = d.jawabanButir[id]; else delete jawaban[id]; }); };
+    const kunciT = () => (d.tertulis && d.tertulis.butir) || [];
+    const terkunci = id => kunciT().includes(id);
     mulai();
     Aplikasi.bersih.push(() => { if (lisanW && lisanW.rec) lisanW.rec.batal(); lisanW = null; });
     const bobotTotal = () => d.soal.reduce((a, s) => a + s.bobot, 0);
@@ -105,7 +109,7 @@
           (r.status === 'Selesai' && r.dialog.length ? '<div class="flex flex-col gap-1 max-h-48 overflow-y-auto">' + r.dialog.map(x => '<p class="font-body text-body-md"><strong class="' + (x.pembicara === 'Kandidat' ? 'text-forest-green dark:text-dark-primary' : MUTED) + '">[' + E(x.pembicara) + ']</strong> ' + E(x.teks) + '</p>').join('') + '</div>' : '') +
           (r.galat ? '<p class="font-body text-body-md">' + E(r.galat) + '</p>' : '') +
           '<div class="flex flex-wrap gap-2">' + (audioLisan[r.idRekaman] ? '' : btn('Putar Rekaman', { ic: 'play_circle', act: 'putarW', arg: r.idRekaman })) +
-          (ubah && r.status === 'Selesai' && r.jawaban ? btn('Pakai Teks Ini', { ic: 'content_paste', act: 'pakaiW', arg: r.idRekaman }) : '') +
+          (ubah && r.status === 'Selesai' && r.jawaban && !terkunci(r.idSoal) ? btn('Pakai Teks Ini', { ic: 'content_paste', act: 'pakaiW', arg: r.idRekaman }) : '') +
           (ubah && r.status !== 'Selesai' && d.lisanAi ? btn('Transkripsi Ulang', { ic: 'refresh', act: 'ulangW', arg: r.idRekaman }) : '') +
           (r.url ? '<a href="' + E(r.url) + '" target="_blank" rel="noopener" class="inline-flex items-center gap-2 min-h-[44px] px-3 rounded border ' + LINE + ' font-label text-label-md">' + icon('open_in_new', 'text-title-md') + 'Google Drive</a>' : '') + '</div></div>').join('') + '</div></details>';
     }
@@ -183,6 +187,18 @@
         (sesuai ? badge('Disesuaikan pewawancara: AI ' + a.skor + ' → ' + v, WARN, 'edit') : v !== undefined && v !== null ? badge('Sesuai saran AI', OK, 'check') : '') + '</div><p class="font-body text-body-md break-words">' + E(a.alasan || '-') + '</p>' +
         (a.redFlag || []).map(f => '<p class="flex items-start gap-1.5 p-2 rounded ' + WARN + ' font-body text-body-md">' + icon('flag', 'text-title-md shrink-0') + '<span><strong>Red flag ' + E(f.jenis) + ':</strong> ' + E(f.ket) + ' — periksa saat menentukan skor.</span></p>').join('') + (tombol ? '<div>' + tombol.replace('Nilai Otomatis dengan AI', 'Nilai Ulang dengan AI') + '</div>' : '') + '</div>';
     }
+    /* v2.3: kandidat hadir dengan metode wawancara tertulis -> jawaban butir diambil otomatis dari transkrip lembarnya */
+    function infoTertulis() {
+      const t = d.tertulis;
+      if (!t) return '';
+      const st = t.terverifikasi ? badge('Terverifikasi HRD', OK, 'verified') + (t.diverifikasiOleh ? '<span class="font-body text-body-md ' + MUTED + ' break-all">' + E(t.diverifikasiOleh) + (t.diverifikasiPada ? ' · ' + U.tgl(t.diverifikasiPada) : '') + '</span>' : '')
+        : badge('Belum diverifikasi HRD', WARN, 'pending') + '<span class="font-body text-body-md ' + MUTED + '">Teks bisa berubah bila HRD mengoreksi transkrip.</span>';
+      return '<div id="infoTertulis" class="' + CARD + ' p-4 flex flex-col gap-2 min-w-0"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="font-headline text-title-md ' + HEAD + ' flex items-center gap-2">' + icon('edit_document', 'text-title-lg') + 'Metode wawancara: Tertulis</h2>' +
+        btn('Buka Wawancara Tertulis', { ic: 'open_in_new', href: '#/tertulis/verif:' + d.peserta.noKandidat }) + '</div>' +
+        '<p class="font-body text-body-md">Jawaban ' + t.butir.length + ' dari ' + d.soal.length + ' butir diambil otomatis dari lembar wawancara tertulis' + (t.idSesi ? ' (sesi <span class="font-mono">' + E(t.idSesi) + '</span>' + (t.tanggalTes ? ', ' + E(t.tanggalTes) : '') + ')' : '') + ' dan <strong>sama persis</strong> dengan transkripnya. Kolom jawaban itu terkunci; bila ada salah baca, koreksi transkrip di Wawancara Tertulis → Verifikasi HRD dan jawaban di sini ikut berubah. Skor tetap diberikan pewawancara.</p>' +
+        '<div class="flex flex-wrap items-center gap-1.5 min-w-0">' + st + '</div>' +
+        ((t.tidakMasuk || []).length ? alert('Soal tertulis yang tidak ada di lembar interview offline kandidat ini (bank soal berubah): ' + t.tidakMasuk.map(x => 'no. ' + E(x.no) + ' "' + E(x.pertanyaan) + '"').join('; ') + '. Jawabannya tetap bisa dilihat di Wawancara Tertulis.', WARN, 'info') : '') + '</div>';
+    }
     function soalHtml(s, i) {
       const n = i + 1, v = nilai[s.idSoal], kosong = sorot && s.wajib && (v === undefined || v === null);
       const skala = Array.from({ length: s.skalaMaks }, (_, j) => j + 1);
@@ -191,8 +207,12 @@
         (s.kritis ? alert('Soal kritis K3: skor ' + Math.floor(set.batas.q1 * s.skalaMaks / 5) + ' ke bawah menggugurkan kandidat.') : '') +
         '<div class="flex flex-wrap items-start justify-between gap-2"><h2 class="font-headline text-title-md flex-1 min-w-[200px]">' + n + '. ' + E(s.pertanyaan) + '</h2><div class="flex flex-wrap gap-1.5">' + badge(s.kompetensi, NETRAL) + badge('Bobot ' + String(Math.round(s.bobot / bobotTotal() * 10000) / 100).replace('.', ',') + '%', NETRAL) + (s.wajib ? '' : badge('Opsional', NETRAL)) + '</div></div>' +
         (s.indikator ? '<div class="p-3 rounded bg-light-primary-container/40 dark:bg-dark-primary-container/30 min-w-0"><p class="font-label text-label-md text-forest-green dark:text-dark-primary mb-1">Kunci jawaban / indikator penilaian</p><p class="font-body text-body-md whitespace-pre-wrap">' + E(s.indikator) + '</p></div>' : '') +
-        field('Jawaban kandidat', area('j_' + s.idSoal, jawaban[s.idSoal] || '', 3, 'data-jawab="' + E(s.idSoal) + '" maxlength="4000"' + (ubah ? ' placeholder="Tulis inti jawaban kandidat (tanpa nama/HP/email) untuk dinilai AI, atau pakai Transkripsikan Jawaban Lisan"' : ' readonly'))) +
-        lisanHtml(s) +
+        (terkunci(s.idSoal)
+          ? '<div class="flex flex-wrap items-center gap-1.5">' + badge('Dari Wawancara Tertulis · sama persis', OK, 'edit_document') + ((d.tertulis.dikoreksi || []).includes(s.idSoal) ? badge('Transkrip dikoreksi HRD', NETRAL, 'edit') : '') + '</div>' +
+            field('Jawaban kandidat (dari lembar wawancara tertulis)', area('j_' + s.idSoal, jawaban[s.idSoal] || '', 3, 'data-jawab-tl="' + E(s.idSoal) + '" readonly placeholder="Kandidat tidak menulis jawaban untuk soal ini pada lembar wawancara tertulis."')) +
+            rekamanHtml(s)
+          : field('Jawaban kandidat', area('j_' + s.idSoal, jawaban[s.idSoal] || '', 3, 'data-jawab="' + E(s.idSoal) + '" maxlength="4000"' + (ubah ? ' placeholder="Tulis inti jawaban kandidat (tanpa nama/HP/email) untuk dinilai AI, atau pakai Transkripsikan Jawaban Lisan"' : ' readonly'))) +
+            lisanHtml(s)) +
         infoAi(s) +
         field('Catatan observasi', area('c_' + s.idSoal, catatanButir[s.idSoal] || '', 2, 'data-catatan="' + E(s.idSoal) + '" maxlength="500"' + (ubah ? ' placeholder="Opsional: hal yang disampaikan kandidat"' : ' readonly'))) +
         '<div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t ' + LINE + '"><span data-ket class="font-body text-body-md ' + (kosong ? 'text-on-warning-container font-label' : MUTED) + '">' + (kosong ? 'Belum dinilai (wajib)' : 'Skor 1–' + s.skalaMaks) + '</span><div class="flex gap-1.5 flex-wrap" role="radiogroup" aria-label="Skor soal ' + n + '">' + tombol + '</div></div></article>';
@@ -214,7 +234,7 @@
           '<p class="font-body text-body-md ' + MUTED + '">AI hanya memberi saran skor dari jawaban yang Anda tulis (tanpa identitas kandidat). Tinjau tiap skor, ubah bila perlu, lalu simpan. Penyesuaian dari saran AI dicatat di riwayat.</p>' +
           btn('Simpan Draf', { ic: 'save', act: 'draf', penuh: true }) + btn('Selesai &amp; Simpan Penilaian', { jenis: 'primary', ic: 'task_alt', act: 'selesai', penuh: true }) : '') +
         '<p class="font-body text-body-md ' + MUTED + '">' + (d.beku ? 'Soal kandidat ini dibekukan sejak simpan pertama; perubahan bank soal tidak mengubah hasilnya.' : 'Soal dibekukan saat pertama kali disimpan.') + (d.disimpanPada ? ' Terakhir disimpan ' + U.tgl(d.disimpanPada) + ' oleh ' + E(d.disimpanOleh) + '.' : '') + ' Angka di layar adalah pratinjau; nilai resmi dihitung server.</p></aside>';
-      k.tampil(pemilih(daftar, no) + kepala + identitas + '<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"><div id="daftarButir" class="xl:col-span-8 flex flex-col gap-4 min-w-0">' + d.soal.map(soalHtml).join('') + '</div>' + panel + '</div>');
+      k.tampil(pemilih(daftar, no) + kepala + identitas + infoTertulis() + '<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"><div id="daftarButir" class="xl:col-span-8 flex flex-col gap-4 min-w-0">' + d.soal.map(soalHtml).join('') + '</div>' + panel + '</div>');
       pasang();
       pasangButir(k.isi);
       const ks = document.getElementById('kesimpulan'); if (ks) ks.addEventListener('input', e => { kesimpulan = e.target.value; });
@@ -287,7 +307,7 @@
       jedaW: () => { if (lisanW && lisanW.rec) lisanW.keadaan === 'jeda' ? lisanW.rec.lanjut() : lisanW.rec.jeda(); },
       batalW: () => { if (lisanW && lisanW.rec) { const id = lisanW.id; lisanW.rec.batal(); lisanW = null; gantiButir(id); } },
       putarW: (t, id) => U.jalan(t, async () => { const b = await api('rekaman.putar', { idRekaman: id }); audioLisan[id] = 'data:' + b.mime + ';base64,' + b.data; const r = (d.rekaman || []).find(x => x.idRekaman === id); if (r) gantiButir(r.idSoal); }),
-      pakaiW: (t, id) => { const r = (d.rekaman || []).find(x => x.idRekaman === id); if (!r) return; jawaban[r.idSoal] = r.jawaban; gantiButir(r.idSoal); U.toast('Teks transkripsi dipakai sebagai jawaban. Periksa lalu nilai.'); },
+      pakaiW: (t, id) => { const r = (d.rekaman || []).find(x => x.idRekaman === id); if (!r || terkunci(r.idSoal)) return; jawaban[r.idSoal] = r.jawaban; gantiButir(r.idSoal); U.toast('Teks transkripsi dipakai sebagai jawaban. Periksa lalu nilai.'); },
       ulangW: (t, id) => U.jalan(t, async () => { const r = (d.rekaman || []).find(x => x.idRekaman === id); const h = await api('rekaman.ulang', { idRekaman: id, pisahPembicara: !(opsiLisan[r.idSoal] && opsiLisan[r.idSoal].pisah === false) }); d.rekaman = d.rekaman.map(x => x.idRekaman === id ? h.rekaman : x); gantiButir(r.idSoal); U.toast(h.rekaman.status === 'Selesai' ? 'Transkripsi berhasil. Tekan Pakai Teks Ini untuk memasukkan ke jawaban.' : 'Transkripsi masih gagal: ' + h.rekaman.galat, h.rekaman.status !== 'Selesai'); }),
       draf: t => U.jalan(t, () => kirim(false)),
       aiSatu: (t, id) => nilaiAi(t, [id]),
